@@ -41,8 +41,8 @@
 body { margin: 0; }
 button, input { font: inherit; }
 button { color: inherit; }
-button, input, .file-button { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
+button, input { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -71,6 +71,7 @@ button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
 .stage, .vignette { position: absolute; inset: 0; }
 .stage {
   overflow: hidden;
+  overflow: clip;
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
@@ -80,14 +81,19 @@ button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
 .room[data-dragging] .stage,
 .room[data-dragging] .song-card { cursor: grabbing; }
 
-.scene {
+.backdrop {
   position: absolute;
   inset-block: 0;
   left: 50%;
   width: calc(100% + var(--room-overscan, 0px));
-  transform: translate3d(calc(-50% + var(--room-shift, 0px)), 0, 0);
+  transform: translate3d(calc(-50% + var(--backdrop-shift, 0px)), 0, 0);
 }
-.room[data-mode] .scene { will-change: transform; }
+.scene {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(var(--room-shift, 0px), 0, 0);
+}
+.room[data-mode] :is(.scene, .backdrop) { will-change: transform; }
 .room-image, .room-video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .room-image:not([src]), .room-image[data-failed] { visibility: hidden; }
 .room-video { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
@@ -209,6 +215,7 @@ button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
+.card-position { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .song-card[aria-pressed="true"] .card-position { color: var(--accent); }
 .card-title {
   display: -webkit-box;
@@ -260,7 +267,7 @@ button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
   text-shadow: 0 2px 8px #0b0604, 0 0 15px #0b0604;
 }
 .navigation-controls { display: flex; align-items: center; gap: 9px; pointer-events: auto; }
-.compass { position: relative; width: clamp(150px, 21vw, 214px); height: 44px; }
+.compass { position: relative; width: min(305px, calc(100vw - 111px)); height: 44px; }
 .compass-line {
   top: 50%;
   left: 0;
@@ -274,7 +281,8 @@ button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
   position: absolute;
   left: var(--mark);
   transform: translateX(-50%);
-  min-width: 44px;
+  width: var(--compass-hit, 25%);
+  min-width: 0;
   height: 44px;
   border-radius: 100px;
 }
@@ -464,72 +472,7 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
 .option-copy span { color: var(--muted); font-size: 0.75rem; line-height: 1.22; }
 .option-arrow { width: 16px; height: 16px; color: var(--accent); }
 
-.customize-dialog {
-  position: fixed;
-  inset: calc(var(--safe-top) + 14px) calc(var(--safe-right) + var(--page-gap)) auto auto;
-  margin: 0;
-  width: min(440px, calc(100% - 32px - var(--safe-left) - var(--safe-right)));
-  max-width: none;
-  max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 28px);
-  padding: 0;
-  border-radius: 20px;
-  overflow: hidden;
-}
-.customize-dialog[open] { display: flex; flex-direction: column; }
-.customize-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 19px 15px 16px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.customize-header h2 { margin: 0; font: 400 2.55rem/0.95 var(--serif); }
-.customize-header p { max-width: 290px; margin: 8px 0 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
 .icon-button { border: 1px solid var(--line); background: #38261d; }
-.customize-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 20px; }
-.background-setting, .track-setting { padding: 13px 0; border-bottom: 1px solid var(--line); }
-.background-setting { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; }
-.background-setting h3, .track-setting h3 { margin: 0 0 4px; color: var(--accent); font-size: 0.9rem; font-weight: 700; }
-.track-setting:last-child { border-bottom: 0; }
-.track-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
-.track-title-label { min-width: 0; display: grid; gap: 4px; }
-.track-title-label span { font-size: 0.75rem; color: var(--muted); }
-.track-title-label input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  border: 1px solid #806049;
-  border-radius: 8px;
-  background: #221710;
-  color: var(--paper);
-  padding: 6px 10px;
-  font-size: 1rem;
-}
-.file-button, .restore-button {
-  position: relative;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-color: #9a6d4e;
-  border-radius: 8px;
-  background: #432c20;
-  color: #ffe2cd;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-.file-button:hover, .restore-button:hover { background: #613d2a; border-color: var(--accent); }
-.file-button .icon { width: 17px; height: 17px; color: var(--accent); }
-.file-input { position: absolute; inset: 0; opacity: 0; max-width: 100%; cursor: pointer; }
-.filename { display: block; margin-top: 4px; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
-.file-error { grid-column: 1 / -1; margin: 6px 0 0; color: #ffbc9d; font-size: 0.8rem; overflow-wrap: anywhere; }
-.customize-footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 62px;
-  padding: 9px 20px;
-  border-top: 1px solid var(--line);
-}
-.customize-status { margin: 0; color: var(--muted); font-size: 0.75rem; }
 .noscript { position: fixed; inset: auto 15px 15px; background: #2c1e17; padding: 12px; border-radius: 10px; }
 
 @media (max-width: 640px) {
@@ -537,7 +480,6 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
   .brand, .header-actions { gap: 6px; }
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
   .brand-mark .icon { width: 19px; height: 19px; }
-  .customize-suffix { display: none; }
   .chrome-button { padding-inline: 10px; gap: 5px; font-size: 0.75rem; }
   .song-card { width: 193px; }
   .song-card .card-title { font-size: 1.38rem; }
@@ -548,19 +490,13 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
   .mute-button .icon { width: 18px; height: 18px; }
   .volume-controls { gap: 0; }
   .volume { width: clamp(29px, 9.2vw, 59px); }
-  .customize-dialog {
-    inset: auto var(--safe-right) 0 var(--safe-left);
-    width: auto;
-    max-height: calc(100% - var(--safe-top) - 18px);
-    border-radius: 20px 20px 0 0;
-  }
-  .customize-footer { padding-bottom: calc(9px + var(--safe-bottom)); }
 }
 
 @media (max-width: 480px) {
   .brand h1 { font-size: 1.32rem; white-space: nowrap; }
   .mode-button { width: 44px; }
-  .mode-button span { display: none; }
+  .mode-button span, .recenter span { display: none; }
+  .recenter { width: 44px; }
   .mode-dialog { padding: 30px 20px 22px; }
   .intro-mark { margin-bottom: 17px; }
   .desktop-break { display: none; }
@@ -574,8 +510,6 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
 @media (max-width: 360px) {
   .brand h1 { font-size: 1.27rem; }
   .header .chrome-button { padding-inline: 8px; }
-  #customize-button { width: 44px; }
-  #customize-button span { display: none; }
   .player-cover { width: 34px; height: 34px; }
   .now-playing { gap: 5px; }
 }
@@ -586,6 +520,7 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
   .card-art { width: 42px; height: 42px; }
   .hud { bottom: calc(var(--safe-bottom) + 6px); gap: 2px; }
   .navigation { grid-auto-flow: column; align-items: center; gap: 14px; }
+  .compass { width: clamp(150px, 30vw, 305px); }
   .player { width: min(100%, 495px); min-height: 54px; padding-block: 4px; }
   .player-cover { width: 39px; height: 39px; }
   .play-button { width: 44px; height: 44px; }
@@ -596,8 +531,6 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
   .desktop-break { display: none; }
   .intro-copy p { margin: 8px 0 12px; }
   .mode-option { min-height: 56px; padding-block: 6px; }
-  .customize-header { padding-block: 8px; }
-  .customize-header h2 { font-size: 2.1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

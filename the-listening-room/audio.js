@@ -5,6 +5,7 @@ const CROSSFADE_TIME = 0.23;
 class RoomAudio {
   constructor(positions) {
     this.channels = positions.map(position => ({ position, buffer: null, voice: null }));
+    this.spread = Math.max(0.03, (positions.at(-1) - positions[0]) / Math.max(1, positions.length - 1) * 0.37);
     this.context = null;
     this.started = false;
     this.look = 0;
@@ -18,7 +19,7 @@ class RoomAudio {
 
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) throw new Error('Web Audio is unavailable.');
-    const context = new AudioContext();
+    const context = new AudioContext({ sampleRate: 32000 });
     this.context = context;
     this.master = context.createGain();
     this.master.gain.value = this.muted ? 0 : this.volume;
@@ -60,7 +61,7 @@ class RoomAudio {
     const channel = this.channels[index];
     if (channel.buffer === buffer) return;
     channel.buffer = buffer;
-    if (channel === this.focused) this.setLook(this.look);
+    if (buffer) this.setLook(this.look);
   }
 
   start() {
@@ -73,35 +74,16 @@ class RoomAudio {
   }
 
   startVoice(channel, when) {
-    const previous = channel.voice;
     const source = this.context.createBufferSource();
     source.buffer = channel.buffer;
     source.loop = true;
-    const fade = this.context.createGain();
-    source.connect(fade);
-    fade.connect(channel.filter);
-
-    // A custom replacement joins at the current track's loop offset.
-    const offset = previous ? (when - previous.startedAt) % channel.buffer.duration : 0;
-    fade.gain.setValueAtTime(0, when);
-    fade.gain.linearRampToValueAtTime(1, when + 0.075);
-    source.start(when, offset);
-
-    if (previous) {
-      clearTimeout(previous.stopTimer);
-      previous.fade.gain.cancelScheduledValues(when);
-      previous.fade.gain.setValueAtTime(previous.fade.gain.value, when);
-      previous.fade.gain.linearRampToValueAtTime(0, when + 0.075);
-      this.stopVoice(previous, when + 0.08);
-    }
-    channel.voice = { source, fade, startedAt: when - offset };
+    source.connect(channel.filter);
+    source.start(when);
+    channel.voice = { source };
   }
 
   stopVoice(voice, when) {
-    voice.source.onended = () => {
-      voice.source.disconnect();
-      voice.fade.disconnect();
-    };
+    voice.source.onended = () => voice.source.disconnect();
     voice.source.stop(when);
   }
 
@@ -134,19 +116,19 @@ class RoomAudio {
     const nearest = this.channels.reduce((best, channel) =>
       Math.abs(channel.position - look) < Math.abs(best.position - look) ? channel : best
     );
+    // Keep the current track playing while an uncached track loads.
+    if (!nearest.buffer && !nearest.voice) return;
     if (nearest !== this.focused) {
       if (this.focused) this.fadeOut(this.focused, now);
       this.focused = nearest;
       if (nearest.voice) clearTimeout(nearest.voice.stopTimer);
     }
-    if (nearest.buffer && nearest.voice?.source.buffer !== nearest.buffer) {
-      this.startVoice(nearest, now);
-    }
+    if (!nearest.voice) this.startVoice(nearest, now);
 
     for (const channel of this.channels) {
       const direction = channel.position - look;
       const distance = Math.abs(direction);
-      const closeness = Math.exp(-0.5 * (distance / 0.30) ** 2);
+      const closeness = Math.exp(-0.5 * (distance / this.spread) ** 2);
       const cutoff = Math.min(800 * (19 ** closeness), this.context.sampleRate * 0.45);
       const pan = Math.max(-0.86, Math.min(0.86, direction * 0.92));
 

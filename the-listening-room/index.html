@@ -7,10 +7,10 @@
   <meta name="description" content="An immersive listening room. Look around to bring a different song into focus.">
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./room-config.js"></script>
-  <script defer src="./audio.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261210-2">
+  <script defer src="./room-config.js?v=20261210-2"></script>
+  <script defer src="./audio.js?v=20261210-2"></script>
+  <script defer src="./app.js?v=20261210-2"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,27 +31,20 @@
     <symbol id="i-mute" viewBox="0 0 24 24">
       <path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11.5.5 5 5m0-5-5 5"></path>
     </symbol>
-    <symbol id="i-settings" viewBox="0 0 24 24">
-      <path d="M5 6h14M5 12h14M5 18h14"></path>
-      <circle cx="9" cy="6" r="2" fill="var(--icon-bg, #241913)"></circle>
-      <circle cx="15" cy="12" r="2" fill="var(--icon-bg, #241913)"></circle>
-      <circle cx="10" cy="18" r="2" fill="var(--icon-bg, #241913)"></circle>
-    </symbol>
     <symbol id="i-center" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="6.5"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor"></circle>
       <path d="M12 2.5v3m0 13v3m-9.5-9.5h3m13 0h3"></path>
     </symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m-5-5 5 5-5 5"></path></symbol>
-    <symbol id="i-upload" viewBox="0 0 24 24">
-      <path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"></path>
-    </symbol>
   </svg>
 
   <main id="room" class="room" aria-label="The Listening Room">
     <div id="stage" class="stage" aria-label="Listening room scene">
+      <div id="backdrop" class="backdrop" aria-hidden="true">
+        <img id="room-image" class="room-image" src="./assets/listening-room.webp" alt="" draggable="false" fetchpriority="high">
+      </div>
       <div id="scene" class="scene">
-        <img id="room-image" class="room-image" alt="" draggable="false" fetchpriority="high">
         <div id="cards" class="cards" hidden></div>
       </div>
     </div>
@@ -66,10 +59,6 @@
         <button id="mode-button" class="button chrome-button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode">
           <svg class="icon"><use id="mode-icon" href="#i-pc"></use></svg>
           <span id="mode-label">PC</span>
-        </button>
-        <button id="customize-button" class="button chrome-button" type="button" aria-haspopup="dialog" aria-label="Customize room">
-          <svg class="icon"><use href="#i-settings"></use></svg>
-          <span>Customize<span class="customize-suffix"> room</span></span>
         </button>
       </div>
     </header>
@@ -138,37 +127,6 @@
     </div>
   </dialog>
 
-  <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-heading">
-    <div class="customize-header">
-      <div>
-        <h2 id="customize-heading">Customize room</h2>
-        <p>Changes stay on this device until you reload or close this tab.</p>
-      </div>
-      <button id="close-customize" class="button icon-button" type="button" aria-label="Close customization">
-        <svg class="icon"><use href="#i-close"></use></svg>
-      </button>
-    </div>
-    <div class="customize-body">
-      <section class="background-setting" aria-labelledby="background-heading">
-        <div>
-          <h3 id="background-heading">Background</h3>
-          <span class="filename" id="background-file">Default image</span>
-        </div>
-        <label class="button file-button">
-          <svg class="icon"><use href="#i-upload"></use></svg>
-          Choose image or video
-          <input id="background-input" class="file-input" type="file" accept="image/*,video/mp4,video/webm,.mp4,.webm">
-        </label>
-        <p id="background-error" class="file-error" role="status" hidden></p>
-      </section>
-      <div id="track-settings" class="track-settings"></div>
-    </div>
-    <footer class="customize-footer">
-      <button id="restore" class="button restore-button" type="button">Restore demo room</button>
-      <span id="customize-status" class="customize-status" role="status"></span>
-    </footer>
-  </dialog>
-
   <template id="card-template">
     <button class="song-card button" type="button">
       <span class="card-art"><img alt="" draggable="false"></span>
@@ -178,21 +136,6 @@
       </span>
       <span class="card-signal" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
-  </template>
-  <template id="track-setting-template">
-    <section class="track-setting">
-      <h3></h3>
-      <div class="track-fields">
-        <label class="track-title-label"><span>Song title</span><input type="text" maxlength="80" autocomplete="off"></label>
-        <label class="button file-button">
-          <svg class="icon"><use href="#i-upload"></use></svg>
-          Replace audio
-          <input class="file-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac">
-        </label>
-      </div>
-      <span class="filename"></span>
-      <p class="file-error" role="status" hidden></p>
-    </section>
   </template>
 
   <noscript><p class="noscript">Enable JavaScript to explore and play the room.</p></noscript>

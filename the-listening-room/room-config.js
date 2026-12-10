@@ -1,26 +1,68 @@
 // Paths are relative to index.html. Position ranges from -1 (left) to 1 (right).
-// Keep three tracks in order, with a negative, a central, and a positive position.
+// List tracks from left to right. Use a cover path to override the room icon.
 window.ROOM_CONFIG = {
   background: './assets/listening-room.webp',
   backgroundVideo: '', // Optional muted MP4 or WebM loop. The image serves as the fallback.
   tracks: [
     {
-      title: 'Amber Hour',
-      file: './assets/amber-hour.mp3',
-      cover: './assets/amber-hour.webp',
-      position: -0.82,
+      title: 'Skyfall',
+      artist: 'Adele · Edit audio',
+      file: './assets/skyfall.mp3',
+      position: -0.9,
     },
     {
-      title: 'Blue in the Dark',
-      file: './assets/blue-in-the-dark.mp3',
-      cover: './assets/blue-in-the-dark.webp',
-      position: 0,
+      title: 'Set Fire to the Rain × Another Love',
+      artist: 'Sped-up mashup',
+      file: './assets/set-fire-to-the-rain-x-another-love.mp3',
+      position: -0.7,
     },
     {
-      title: 'Velvet Static',
-      file: './assets/velvet-static.mp3',
-      cover: './assets/velvet-static.webp',
-      position: 0.82,
+      title: 'Forever Young',
+      artist: 'Alphaville · TikTok version',
+      file: './assets/forever-young.mp3',
+      position: -0.5,
+    },
+    {
+      title: 'Mary on a Cross',
+      artist: 'Ghost · TikTok version',
+      file: './assets/mary-on-a-cross.mp3',
+      position: -0.3,
+    },
+    {
+      title: 'Good Looking',
+      artist: 'Suki Waterhouse · Ramon Dino edit',
+      file: './assets/good-looking.mp3',
+      position: -0.1,
+    },
+    {
+      title: 'After Dark',
+      artist: 'Chris Bumstead edit',
+      file: './assets/after-dark.mp3',
+      position: 0.1,
+    },
+    {
+      title: 'Faded',
+      artist: 'David Laid edit',
+      file: './assets/faded.mp3',
+      position: 0.3,
+    },
+    {
+      title: 'Outside',
+      artist: 'David Laid edit',
+      file: './assets/outside.mp3',
+      position: 0.5,
+    },
+    {
+      title: 'Washing Machine Heart',
+      artist: 'Mitski · Slowed + reverb',
+      file: './assets/washing-machine-heart.mp3',
+      position: 0.7,
+    },
+    {
+      title: 'Judas',
+      artist: 'Gojo vs. Sukuna edit',
+      file: './assets/judas.mp3',
+      position: 0.9,
     },
   ],
 };
