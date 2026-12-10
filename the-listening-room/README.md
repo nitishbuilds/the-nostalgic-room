@@ -13,7 +13,7 @@ Use the local server so the browser can fetch the audio files. Use the HTTPS ver
 ## Change the defaults for everyone
 
 1. Copy your JPG or WebP and your MP3 files into `assets/`.
-2. Open `room-config.js`. Set `background` to your image path. For each of the three tracks, set its `title` and `file`. You can also change its `cover` artwork.
+2. Open `room-config.js`. Set `background` to your image path. To play a muted video loop over the image, put an MP4 or WebM in `assets/` and set `backgroundVideo` to its path. For each of the three tracks, set its `title` and `file`. You can also change its `cover` artwork.
 3. Keep the tracks in left-to-right order. Positions range from `-1` at the left edge of the viewing range to `1` at the right edge. Use `0` for the centre.
 4. Use relative paths such as `./assets/my-room.jpg`. Check that the spelling and capitalization match the filenames.
 
@@ -28,7 +28,7 @@ For example, save `my-night-drive.mp3` in `assets/` and update the first entry o
 },
 ```
 
-**Customize room** lets visitors try their own image, audio, and titles in the open tab. These files stay on their device and are cleared when they reload or close the tab. **Restore demo room** returns to the defaults in `room-config.js`.
+**Customize room** lets visitors try their own background image or video, audio, and titles in the open tab. These files stay on their device and are cleared when they reload or close the tab. **Restore demo room** returns to the defaults in `room-config.js`.
 
 ## Publish to GitHub Pages
 
@@ -40,6 +40,6 @@ For example, save `my-night-drive.mp3` in `assets/` and update the first entry o
 
 Phone mode remembers your first motion reading. A turn or sideways tilt moves the viewing direction relative to that starting point. Tap **Recenter** to reset it. If motion is unavailable, drag or swipe the room. PC mode supports pointer movement, dragging, and the left and right arrow keys. You can also tap a song card or a dot above the player.
 
-The room image and song cards move as one scene. In `audio.js`, each song has its own low-pass filter, gain, and stereo panner. When you face a card, its song gets louder and brighter, and its pan moves to the middle. Looking away fades and softens that song. The audio sources keep looping at their original speed as you look around and switch between modes.
+The background and song cards move as one scene. On PC, the card closest to the cursor is in focus. Moving away softens the current track. When focus changes, the old track slows slightly and fades out while the new track fades in. The background video loops silently, and the room uses the still image when reduced motion is enabled.
 
 The bundled DM Sans and Instrument Serif fonts use the SIL Open Font License. Their license files are in `assets/`.

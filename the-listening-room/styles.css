@@ -88,8 +88,10 @@ button:focus-visible, input:focus-visible, .file-button:has(:focus-visible) {
   transform: translate3d(calc(-50% + var(--room-shift, 0px)), 0, 0);
 }
 .room[data-mode] .scene { will-change: transform; }
-.room-image { width: 100%; height: 100%; object-fit: cover; display: block; }
+.room-image, .room-video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .room-image:not([src]), .room-image[data-failed] { visibility: hidden; }
+.room-video { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+.room-video[data-playing] { visibility: visible; }
 
 .vignette {
   pointer-events: none;
@@ -600,4 +602,5 @@ dialog::backdrop { background: rgb(20 12 8 / 30%); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .room-video[data-playing] { visibility: hidden; }
 }

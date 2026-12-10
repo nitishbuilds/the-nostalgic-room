@@ -7,6 +7,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const room = $('room');
 const stage = $('stage');
 const scene = $('scene');
+const roomImage = $('room-image');
 const modeDialog = $('mode-dialog');
 const customizeDialog = $('customize-dialog');
 const tracks = config.tracks.map((defaults, index) => ({
@@ -23,6 +24,7 @@ let mode = null;
 let look = 0;
 let target = 0;
 let travel = 0;
+let pointerOffset = null;
 let frame = 0;
 let previousFrameTime = 0;
 let focused = null;
@@ -37,8 +39,9 @@ let motionLook = 0;
 let audioWanted = false;
 let transportRequest = 0;
 let muted = false;
-let imageRequest = 0;
+let cancelBackgroundLoad = null;
 let backgroundObjectUrl = null;
+let backgroundVideo = null;
 let backgroundError = '';
 let transportError = '';
 
@@ -129,10 +132,12 @@ function mark(position) {
 function renderLook() {
   scene.style.setProperty('--room-shift', (-look * travel) + 'px');
   $('compass-needle').style.setProperty('--look', mark(look));
-  audio.setLook(look);
+  // Map the cursor into the moving scene so the nearest visible card wins.
+  const soundLook = pointerOffset === null ? look : clamp(look + pointerOffset / travel, -1, 1);
+  audio.setLook(soundLook);
 
   const nearest = tracks.reduce((best, track) =>
-    Math.abs(track.position - look) < Math.abs(best.position - look) ? track : best
+    Math.abs(track.position - soundLook) < Math.abs(best.position - soundLook) ? track : best
   );
   if (focused !== nearest) {
     focused = nearest;
@@ -150,9 +155,13 @@ function setTarget(value) {
   if (reduceMotion.matches) {
     look = target;
     renderLook();
-  } else if (!frame && Math.abs(target - look) > 0.00001) {
-    previousFrameTime = performance.now();
-    frame = requestAnimationFrame(step);
+  } else if (!frame) {
+    if (target === look) {
+      renderLook();
+    } else {
+      previousFrameTime = performance.now();
+      frame = requestAnimationFrame(step);
+    }
   }
 }
 
@@ -167,6 +176,7 @@ function step(time) {
 }
 
 function lookFromControl(position) {
+  pointerOffset = null;
   motionOffset = position - motionLook;
   setTarget(position);
 }
@@ -206,8 +216,8 @@ stage.addEventListener('pointermove', event => {
 
   if (mode === 'pc' && event.pointerType === 'mouse' && event.buttons === 0) {
     const bounds = stage.getBoundingClientRect();
-    const horizontal = (event.clientX - bounds.left) / bounds.width;
-    setTarget((horizontal - 0.5) * 2.3);
+    pointerOffset = event.clientX - bounds.left - bounds.width / 2;
+    setTarget(pointerOffset / bounds.width * 2.3);
   }
 });
 
@@ -216,7 +226,7 @@ window.addEventListener('keydown', event => {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
 
-  const nearestTarget = tracks.reduce((best, track, index) =>
+  const nearestTarget = pointerOffset !== null ? tracks.indexOf(focused) : tracks.reduce((best, track, index) =>
     Math.abs(track.position - target) < Math.abs(tracks[best].position - target) ? index : best, 0
   );
   const next = clamp(nearestTarget + (event.key === 'ArrowRight' ? 1 : -1), 0, tracks.length - 1);
@@ -228,6 +238,7 @@ $('recenter').addEventListener('click', () => {
   motionCentre = lastMotion;
   motionOffset = 0;
   motionLook = 0;
+  pointerOffset = null;
   setTarget(0);
 });
 
@@ -313,6 +324,7 @@ function selectMode(selected) {
   clearTimeout(motionTimer);
   window.removeEventListener('deviceorientation', onOrientation);
   mode = selected;
+  pointerOffset = null;
   motionCentre = lastMotion = null;
   motionLook = 0;
   motionOffset = target;
@@ -323,6 +335,7 @@ function selectMode(selected) {
   $('mode-icon').setAttribute('href', mode === 'phone' ? '#i-phone' : '#i-pc');
   $('mode-button').setAttribute('aria-label', 'Change exploration mode, currently ' + (mode === 'phone' ? 'Phone' : 'PC'));
   resizeScene();
+  syncBackgroundMotion();
 
   if (mode === 'phone') {
     setHint('Swipe to look around');
@@ -445,49 +458,110 @@ async function replaceTrack(track, index, file) {
   }
 }
 
-function setBackground(url, file = null) {
-  const request = ++imageRequest;
-  const image = new Image();
-  showMessage($('image-error'), '');
+function syncBackgroundMotion() {
+  if (!backgroundVideo) return;
+  if (reduceMotion.matches) {
+    backgroundVideo.pause();
+    delete backgroundVideo.dataset.playing;
+  } else {
+    backgroundVideo.play().catch(() => {
+      // The room photo stays visible if the browser blocks autoplay.
+    });
+  }
+}
 
-  image.onload = () => {
-    if (request !== imageRequest) {
-      if (file) URL.revokeObjectURL(url);
-      return;
-    }
-    $('room-image').src = url;
-    $('background-file').textContent = file?.name ?? basename(config.background);
-    if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
-    backgroundObjectUrl = file ? url : null;
-    backgroundError = '';
-    updateRoomStatus();
-  };
+function unloadBackgroundVideo(video) {
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  video.remove();
+}
 
-  image.onerror = () => {
+function setBackground(url, { file, video = false } = {}) {
+  cancelBackgroundLoad?.();
+  showMessage($('background-error'), '');
+
+  const media = video ? document.createElement('video') : new Image();
+  const readyEvent = video ? 'loadedmetadata' : 'load';
+  if (video) {
+    media.className = 'room-video';
+    media.preload = 'metadata';
+    media.loop = media.muted = media.defaultMuted = media.playsInline = true;
+    media.setAttribute('aria-hidden', 'true');
+  }
+
+  function clearListeners() {
+    media.removeEventListener(readyEvent, apply);
+    media.removeEventListener('error', fail);
+    cancelBackgroundLoad = null;
+  }
+
+  function cancel() {
+    clearListeners();
+    if (video) unloadBackgroundVideo(media);
     if (file) URL.revokeObjectURL(url);
-    if (request !== imageRequest) return;
+  }
+
+  function fail() {
+    cancel();
     if (file) {
-      showMessage($('image-error'), 'Could not open “' + file.name + '”. The current image is still in use.');
+      showMessage($('background-error'), 'Could not open “' + file.name + '”. The current background is still in use.');
     } else {
       backgroundError = 'Could not load the default background, ' + basename(url) + '.';
       updateRoomStatus();
     }
-  };
+  }
 
-  image.src = url;
+  function apply() {
+    if (video && !media.videoWidth) {
+      fail();
+      return;
+    }
+    clearListeners();
+    if (backgroundVideo) unloadBackgroundVideo(backgroundVideo);
+    roomImage.src = video ? config.background : url;
+    backgroundVideo = video ? media : null;
+    if (video) {
+      media.addEventListener('playing', () => { media.dataset.playing = ''; });
+      media.addEventListener('error', () => { delete media.dataset.playing; });
+      roomImage.after(media);
+      syncBackgroundMotion();
+    }
+    if (backgroundObjectUrl) URL.revokeObjectURL(backgroundObjectUrl);
+    backgroundObjectUrl = file ? url : null;
+    $('background-file').textContent = file?.name ?? basename(url);
+    backgroundError = '';
+    updateRoomStatus();
+  }
+
+  cancelBackgroundLoad = cancel;
+  media.addEventListener(readyEvent, apply);
+  media.addEventListener('error', fail);
+  media.src = url;
 }
 
-$('image-input').addEventListener('change', event => {
+function setDefaultBackground() {
+  if (config.backgroundVideo) {
+    if (!roomImage.hasAttribute('src')) roomImage.src = config.background;
+    setBackground(config.backgroundVideo, { video: true });
+  } else {
+    setBackground(config.background);
+  }
+}
+
+reduceMotion.addEventListener('change', syncBackgroundMotion);
+$('background-input').addEventListener('change', event => {
   const file = event.target.files[0];
   if (file) {
     $('customize-status').textContent = '';
-    setBackground(URL.createObjectURL(file), file);
+    const video = file.type.startsWith('video/') || /\.(mp4|webm)$/i.test(file.name);
+    setBackground(URL.createObjectURL(file), { file, video });
   }
   event.target.value = '';
 });
 
 $('restore').addEventListener('click', () => {
-  setBackground(config.background);
+  setDefaultBackground();
   for (const track of tracks) {
     ++track.fileRequest;
     track.customAudio = false;
@@ -502,7 +576,7 @@ $('restore').addEventListener('click', () => {
   updateRoomStatus();
 });
 
-setBackground(config.background);
+setDefaultBackground();
 resizeScene();
 applyVolume();
 $('mode-heading').tabIndex = -1;

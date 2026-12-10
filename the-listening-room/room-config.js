@@ -2,6 +2,7 @@
 // Keep three tracks in order, with a negative, a central, and a positive position.
 window.ROOM_CONFIG = {
   background: './assets/listening-room.webp',
+  backgroundVideo: '', // Optional muted MP4 or WebM loop. The image serves as the fallback.
   tracks: [
     {
       title: 'Amber Hour',
