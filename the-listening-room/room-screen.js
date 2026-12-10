@@ -129,7 +129,7 @@ class RoomScreen {
 
   play(video) {
     video.play().catch(error => {
-      if (error.name !== 'NotAllowedError' || !this.layers.get(this.active)?.ready) return;
+      if (error.name !== 'NotAllowedError' || !video.isConnected) return;
       this.userPaused = true;
       this.syncPlayback();
     });
