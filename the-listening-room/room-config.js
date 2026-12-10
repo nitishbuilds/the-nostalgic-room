@@ -2,7 +2,7 @@
 // List tracks from left to right. Use a cover path to override the room icon.
 // Set backgroundVideo inside a track to give that track its own muted loop.
 window.ROOM_CONFIG = {
-  background: './assets/listening-room.webp',
+  background: './assets/dark-pyramid.webp',
   backgroundVideo: '', // Optional muted MP4 or WebM loop. The image serves as the fallback.
   tracks: [
     {

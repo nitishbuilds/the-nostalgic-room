@@ -87,9 +87,9 @@ function nearestTrack(position) {
 
 function resizeScene() {
   const { width, height } = stage.getBoundingClientRect();
-  backdropTravel = Math.max(width * 0.34, height * 0.44);
+  backdropTravel = Math.min(width * 0.06, 88);
   // Keep the song cards apart without over-zooming the backdrop.
-  travel = Math.max(backdropTravel, (tracks[0].card.offsetWidth + 18) / cardSpacing);
+  travel = Math.max(width * 0.34, height * 0.44, (tracks[0].card.offsetWidth + 18) / cardSpacing);
   if (mode) {
     const overscan = backdrop === scene ? travel : backdropTravel;
     backdrop.style.setProperty('--room-overscan', Math.ceil(2 * overscan + 4) + 'px');
@@ -110,6 +110,12 @@ function renderLook() {
   $('compass-needle').style.setProperty('--look', mark(look));
   // Map the cursor into the moving scene so the nearest visible card wins.
   const soundLook = pointerOffset === null ? look : clamp(look + pointerOffset / travel, -1, 1);
+  const distance = Number.isFinite(cardSpacing) ? cardSpacing : 1;
+  for (const track of tracks) {
+    const focus = 1 - clamp(Math.abs(track.position - soundLook) / (distance * 2.6), 0, 1);
+    track.card.style.setProperty('--depth', focus.toFixed(3));
+  }
+  room.style.setProperty('--light-x', (50 + soundLook * 16) + '%');
   audio.setLook(soundLook);
   visuals.setLook(soundLook);
 
@@ -122,7 +128,15 @@ function renderLook() {
     }
     playerCover.src = nearest.cover;
     playerCover.closest('.now-playing').classList.toggle('default-art', nearest.cover === roomIcon);
-    $('now-title').textContent = nearest.title;
+    const title = $('now-title');
+    title.textContent = nearest.title;
+    if (!reduceMotion.matches && room.dataset.mode) {
+      title.getAnimations().forEach(animation => animation.cancel());
+      title.animate([
+        { opacity: 0.25, transform: 'translateY(6px)', filter: 'blur(4px)' },
+        { opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' },
+      ], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
     if (audioWanted) prepareFocusedAudio();
   }
 }

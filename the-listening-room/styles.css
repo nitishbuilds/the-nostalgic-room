@@ -550,3 +550,39 @@ dialog::backdrop { background: color-mix(in srgb, var(--shade) 30%, transparent)
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .room-video[data-playing] { visibility: hidden; }
 }
+
+/* Focus and depth follow the same position as the audio and video mix. */
+.vignette::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 36% 38% at var(--light-x, 50%) 48%,
+    color-mix(in srgb, var(--accent) 16%, transparent), transparent 78%);
+  mix-blend-mode: screen;
+}
+.song-card {
+  --depth: 0;
+  transform: translate(-50%, calc(-50% + (1 - var(--depth)) * 13px))
+    scale(calc(.90 + var(--depth) * .10));
+  opacity: calc(.48 + var(--depth) * .52);
+  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+}
+.song-card[aria-pressed="true"] {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 16%, var(--surface)),
+    color-mix(in srgb, var(--surface) 82%, transparent));
+  box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 17%, transparent), 0 14px 38px #0009;
+}
+.song-card:hover, .song-card:focus-visible { opacity: 1; }
+.player { background: color-mix(in srgb, var(--surface) 77%, transparent); }
+.play-button { box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 30%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .song-card { transform: translate(-50%, -50%); }
+}
+
+@media (min-height: 600px) {
+  .song-card { top: 59%; }
+}
+@media (min-height: 600px) and (max-width: 640px) {
+  .song-card { top: 55%; }
+}
