@@ -139,6 +139,7 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  width: 100%;
   aspect-ratio: 2.05;
   min-height: 330px;
   max-height: 635px;
