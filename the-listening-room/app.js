@@ -6,6 +6,7 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const room = $('room');
 const stage = $('stage');
+const lightSwitch = $('room-lights');
 const modeDialog = $('mode-dialog');
 const trackList = $('tracks');
 const tracks = config.tracks.map((track, index) => ({
@@ -32,6 +33,8 @@ let lastMotion = null;
 let motionOffset = 0;
 let motionLook = 0;
 let audioWanted = false;
+let lightsOff = false;
+let resumePlaylist = false;
 let transportRequest = 0;
 let focusRequest = 0;
 let muted = false;
@@ -92,6 +95,7 @@ function paintThemeAndVideo() {
 }
 
 function setTarget(value) {
+  if (lightsOff) return;
   target = clamp(value, -1, 1);
   if (reduceMotion.matches) {
     look = target;
@@ -135,12 +139,12 @@ stage.addEventListener('lostpointercapture', event => {
 });
 
 stage.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0 || event.target.closest('button, label')) return;
+  if (lightsOff || !event.isPrimary || event.button !== 0 || event.target.closest('button, label')) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: target, moved: false };
 });
 
 stage.addEventListener('pointermove', event => {
-  if (!event.isPrimary || event.target.closest('button, label')) return;
+  if (lightsOff || !event.isPrimary || event.target.closest('button, label')) return;
 
   if (drag?.id === event.pointerId) {
     const dx = event.clientX - drag.x;
@@ -168,7 +172,7 @@ function stepTrack(direction) {
 $('previous').addEventListener('click', () => stepTrack(-1));
 $('next').addEventListener('click', () => stepTrack(1));
 window.addEventListener('keydown', event => {
-  if (modeDialog.open || event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (lightsOff || modeDialog.open || event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   stepTrack(event.key === 'ArrowRight' ? 1 : -1);
@@ -205,7 +209,7 @@ function readOrientation(event) {
 }
 
 function onOrientation(event) {
-  if (mode !== 'phone' || modeDialog.open) return;
+  if (lightsOff || mode !== 'phone' || modeDialog.open) return;
   const motion = readOrientation(event);
   if (!motion) return;
 
@@ -363,9 +367,12 @@ async function prepareFocusedAudio() {
   }
 }
 
-$('play').addEventListener('click', async () => {
+$('play').addEventListener('click', () => setAudioWanted(!audioWanted));
+
+async function setAudioWanted(wanted) {
+  if (wanted === audioWanted || (wanted && lightsOff)) return;
   const request = ++transportRequest;
-  audioWanted = !audioWanted;
+  audioWanted = wanted;
   setRoomStatus('');
   paintTransport();
 
@@ -394,6 +401,30 @@ $('play').addEventListener('click', async () => {
     setRoomStatus('Could not start audio. Tap Play to try again.');
     paintTransport();
   }
+}
+
+lightSwitch.addEventListener('click', () => {
+  lightsOff = !lightsOff;
+  room.toggleAttribute('data-lights-off', lightsOff);
+  lightSwitch.setAttribute('aria-checked', String(!lightsOff));
+  lightSwitch.title = lightsOff ? 'Turn room lights on' : 'Turn room lights off';
+  $('listening').inert = lightsOff;
+  $('recenter').disabled = lightsOff;
+  scene?.setLights(!lightsOff);
+
+  if (lightsOff) {
+    target = look;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (drag) finishDrag({ pointerId: drag.id });
+    resumePlaylist = audioWanted;
+    setAudioWanted(false);
+    screenVideo.startPlayback();
+  } else {
+    // In phone mode, the next sensor reading re-establishes the current direction.
+    motionCentre = null;
+    if (resumePlaylist) setAudioWanted(true);
+  }
 });
 
 function applyVolume() {
@@ -420,9 +451,10 @@ reduceMotion.addEventListener('change', renderLook);
 selectMode('pc');
 applyVolume();
 
-import('./room-scene.js?v=20261210-room')
+import('./room-scene.js?v=20261210-lights')
   .then(({ createRoomScene }) => {
     scene = createRoomScene(stage, $('room-canvas'), $('room-screen'));
     scene.setLook(look);
+    scene.setLights(!lightsOff);
   })
   .catch(() => { /* Keep the native video and player usable without WebGL. */ });

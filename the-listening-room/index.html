@@ -7,11 +7,11 @@
   <meta name="description" content="An immersive listening room. Look around to bring a different song into focus.">
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=20261210-room">
+  <link rel="stylesheet" href="./styles.css?v=20261210-lights">
   <script defer src="./room-config.js?v=20261210-room"></script>
   <script defer src="./audio.js?v=20261210-2"></script>
-  <script defer src="./room-screen.js?v=20261210-room"></script>
-  <script defer src="./app.js?v=20261210-room"></script>
+  <script defer src="./room-screen.js?v=20261210-lights"></script>
+  <script defer src="./app.js?v=20261210-lights"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -57,6 +57,10 @@
             </label>
           </div>
         </div>
+        <button id="room-lights" class="button wall-switch" type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Turn room lights off">
+          <span class="switch-plate" aria-hidden="true"><span class="switch-rocker"></span></span>
+          <span class="switch-label">Lights</span>
+        </button>
         <div class="film-bar">
           <div class="film-credit">
             <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
@@ -81,7 +85,7 @@
       </div>
     </section>
 
-    <section class="listening" aria-label="Listening controls">
+    <section id="listening" class="listening" aria-label="Listening controls">
       <div class="player">
         <div class="now-playing">
           <div class="player-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></div>

@@ -14,6 +14,7 @@ Serve the files over HTTP so the browser can fetch the audio and load the 3D mod
 
 - Move the pointer, drag or swipe the room, use the left and right arrow keys, or choose a track below the player.
 - Open the mode menu and choose **Phone** to enable motion controls when supported. Tap **Recenter** to reset the viewing direction.
+- Flip the **Lights** switch on the left wall to darken the room and play the concert on its own. Flip it back to restore the lights and resume the playlist if it was playing.
 - Use the controls in the bottom right of the scene to pause the concert loop or enter fullscreen. With reduced motion enabled, the concert starts paused and track changes skip the animated camera movement.
 - The bundled concert uses the original 1920 × 1080, 50 fps AV1 video stream. It was copied into a silent MP4 so the playlist can play independently. Browser playback requires AV1 support. The screen can open a local video if the bundled clip fails to load.
 
