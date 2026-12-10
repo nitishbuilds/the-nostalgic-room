@@ -42,7 +42,24 @@ for (const track of tracks) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'button track-button';
-  button.textContent = track.title;
+  button.setAttribute('aria-label', track.title);
+  const details = document.createElement('span');
+  details.className = 'track-details';
+  const title = document.createElement('strong');
+  title.textContent = track.title;
+  const artist = document.createElement('span');
+  artist.className = 'track-artist';
+  artist.textContent = track.artist ?? '';
+  details.append(title, artist);
+  button.append(details);
+  if (track.backgroundVideo) {
+    const badge = document.createElement('span');
+    badge.className = 'track-video';
+    badge.title = 'Has its own video loop';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.innerHTML = '<svg class="icon"><use href="#i-film"/></svg>';
+    button.append(badge);
+  }
   button.addEventListener('click', () => lookFromControl(track.position));
   track.button = button;
   trackList.append(button);
@@ -75,8 +92,8 @@ function renderLook() {
 function keepTrackVisible(button) {
   const listBounds = trackList.getBoundingClientRect();
   const bounds = button.getBoundingClientRect();
-  if (bounds.left < listBounds.left) trackList.scrollLeft += bounds.left - listBounds.left - 3;
-  else if (bounds.right > listBounds.right) trackList.scrollLeft += bounds.right - listBounds.right + 3;
+  if (bounds.top < listBounds.top) trackList.scrollTop += bounds.top - listBounds.top - 3;
+  else if (bounds.bottom > listBounds.bottom) trackList.scrollTop += bounds.bottom - listBounds.bottom + 3;
 }
 
 function paintThemeAndVideo() {
@@ -170,7 +187,7 @@ function stepTrack(direction) {
 $('previous').addEventListener('click', () => stepTrack(-1));
 $('next').addEventListener('click', () => stepTrack(1));
 window.addEventListener('keydown', event => {
-  if (modeDialog.open || event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (modeDialog.open || (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   stepTrack(event.key === 'ArrowRight' ? 1 : -1);

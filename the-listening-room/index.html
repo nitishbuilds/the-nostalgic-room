@@ -7,11 +7,12 @@
   <meta name="description" content="An immersive listening room. Look around to bring a different song into focus.">
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=20261210-glass">
+  <script src="./appearance.js?v=20261210-appearance"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261210-appearance">
   <script defer src="./room-config.js?v=20261210-clips"></script>
   <script defer src="./audio.js?v=20261210-2"></script>
   <script defer src="./room-screen.js?v=20261210-clips"></script>
-  <script defer src="./app.js?v=20261210-theater"></script>
+  <script defer src="./app.js?v=20261210-appearance"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,94 +29,116 @@
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M19 5v14M6 6l10 6-10 6z"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5m0 8v5h-5M8 21H3v-5"/></symbol>
+    <symbol id="i-appearance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/></symbol>
   </svg>
 
   <main id="room" class="room" aria-labelledby="room-title">
     <header class="header">
-      <div>
-        <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg><span>The Nostalgic Room</span></div>
-        <h1 id="room-title">The Listening Room</h1>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></span>
+        <div>
+          <span class="brand-name">The Nostalgic Room</span>
+          <h1 id="room-title">The Listening Room</h1>
+        </div>
       </div>
-      <button id="mode-button" class="button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode, currently PC">
-        <svg class="icon" aria-hidden="true"><use id="mode-icon" href="#i-pc"/></svg>
-        <span id="mode-label">PC</span>
-        <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
-      </button>
+      <div class="header-controls">
+        <label class="appearance-control">
+          <svg class="icon" aria-hidden="true"><use href="#i-appearance"/></svg>
+          <select id="appearance" aria-label="Appearance">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+          <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </label>
+        <button id="mode-button" class="button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode, currently PC">
+          <svg class="icon" aria-hidden="true"><use id="mode-icon" href="#i-pc"/></svg>
+          <span id="mode-label">PC</span>
+          <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </button>
+      </div>
     </header>
 
-    <section class="viewing-room" aria-label="Concert screening room">
-      <div id="stage" class="stage">
-        <canvas id="room-canvas" aria-hidden="true"></canvas>
-        <div id="room-screen" class="room-screen">
-          <div id="video-layers" class="video-layers" aria-hidden="true"></div>
-          <div id="film-placeholder" class="film-placeholder">
-            <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
-            <label class="button file-button">
-              <input id="film-file" type="file" accept="video/*">
-              <span>Open concert video</span>
-            </label>
-          </div>
-        </div>
-        <button id="room-lights" class="button wall-switch" type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Turn room lights off">
-          <span class="switch-plate" aria-hidden="true"><span class="switch-rocker"></span></span>
-          <span class="switch-label">Lights</span>
-        </button>
-        <div class="film-bar">
-          <div class="film-credit">
-            <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
-            <div><strong id="film-title">Suki Waterhouse</strong><span id="film-caption">Live at Omeara · 9 June 2022</span></div>
-          </div>
-          <div id="film-controls" class="film-controls" hidden>
-            <button id="film-toggle" class="button icon-button" type="button" aria-label="Pause video" title="Pause video">
-              <svg class="icon" aria-hidden="true"><use id="film-toggle-icon" href="#i-pause"/></svg>
+    <div class="workspace">
+      <div class="screening">
+        <section class="viewing-room" aria-label="Concert screening room">
+          <div id="stage" class="stage">
+            <canvas id="room-canvas" aria-hidden="true"></canvas>
+            <div id="room-screen" class="room-screen">
+              <div id="video-layers" class="video-layers" aria-hidden="true"></div>
+              <div id="film-placeholder" class="film-placeholder">
+                <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+                <label class="button file-button">
+                  <input id="film-file" type="file" accept="video/*">
+                  <span>Open concert video</span>
+                </label>
+              </div>
+            </div>
+            <button id="room-lights" class="button wall-switch" type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Turn room lights off">
+              <span class="switch-plate" aria-hidden="true"><span class="switch-rocker"></span></span>
+              <span class="switch-label">Lights</span>
             </button>
-            <button id="film-fullscreen" class="button icon-button" type="button" aria-label="Fullscreen video" title="Fullscreen video">
-              <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
+            <div class="film-bar">
+              <div class="film-credit">
+                <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+                <div><strong id="film-title">Suki Waterhouse</strong><span id="film-caption">Live at Omeara · 9 June 2022</span></div>
+              </div>
+              <div id="film-controls" class="film-controls" hidden>
+                <button id="film-toggle" class="button icon-button" type="button" aria-label="Pause video" title="Pause video">
+                  <svg class="icon" aria-hidden="true"><use id="film-toggle-icon" href="#i-pause"/></svg>
+                </button>
+                <button id="film-fullscreen" class="button icon-button" type="button" aria-label="Fullscreen video" title="Fullscreen video">
+                  <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="viewing-controls">
+            <p id="movement-hint">Move your mouse, drag, or use the arrow keys</p>
+            <p id="film-status" role="status" hidden></p>
+            <button id="recenter" class="button recenter" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-center"/></svg><span>Recenter</span>
             </button>
           </div>
-        </div>
-      </div>
-      <div class="viewing-controls">
-        <p id="movement-hint">Move your mouse, drag, or use the arrow keys</p>
-        <p id="film-status" role="status" hidden></p>
-        <button id="recenter" class="button recenter" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#i-center"/></svg><span>Recenter</span>
-        </button>
-      </div>
-    </section>
+        </section>
 
-    <section class="listening" aria-label="Listening controls">
-      <div class="player">
-        <div class="now-playing">
-          <div class="player-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></div>
-          <div class="now-playing-text">
-            <span class="player-label">In focus</span>
-            <span id="now-title" class="now-title" aria-live="polite"></span>
-            <span id="now-artist" class="now-artist"></span>
+        <section class="listening" aria-label="Listening controls">
+          <div class="player">
+            <div class="now-playing">
+              <div class="player-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></div>
+              <div class="now-playing-text">
+                <span class="player-label">In focus</span>
+                <span id="now-title" class="now-title" aria-live="polite"></span>
+                <span id="now-artist" class="now-artist"></span>
+              </div>
+            </div>
+            <div class="transport">
+              <button id="previous" class="button icon-button" type="button" aria-label="Previous track" title="Previous track">
+                <svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg>
+              </button>
+              <button id="play" class="button play-button" type="button" aria-label="Play" title="Play">
+                <svg class="icon" aria-hidden="true"><use id="play-icon" href="#i-play"/></svg>
+              </button>
+              <button id="next" class="button icon-button" type="button" aria-label="Next track" title="Next track">
+                <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+              </button>
+            </div>
+            <div class="volume-controls">
+              <button id="mute" class="button icon-button" type="button" aria-label="Mute" aria-pressed="false" title="Mute">
+                <svg class="icon" aria-hidden="true"><use id="mute-icon" href="#i-volume"/></svg>
+              </button>
+              <input id="volume" class="volume" type="range" min="0" max="100" value="70" aria-label="Master volume">
+            </div>
           </div>
-        </div>
-        <div class="transport">
-          <button id="previous" class="button icon-button" type="button" aria-label="Previous track" title="Previous track">
-            <svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg>
-          </button>
-          <button id="play" class="button play-button" type="button" aria-label="Play" title="Play">
-            <svg class="icon" aria-hidden="true"><use id="play-icon" href="#i-play"/></svg>
-          </button>
-          <button id="next" class="button icon-button" type="button" aria-label="Next track" title="Next track">
-            <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
-          </button>
-        </div>
-        <div class="volume-controls">
-          <button id="mute" class="button icon-button" type="button" aria-label="Mute" aria-pressed="false" title="Mute">
-            <svg class="icon" aria-hidden="true"><use id="mute-icon" href="#i-volume"/></svg>
-          </button>
-          <input id="volume" class="volume" type="range" min="0" max="100" value="70" aria-label="Master volume">
-        </div>
+          <p id="room-status" class="room-status" role="status" hidden></p>
+        </section>
       </div>
-      <div id="tracks" class="track-list" role="group" aria-label="Playlist"></div>
-      <p id="room-status" class="room-status" role="status" hidden></p>
-    </section>
+      <section class="library" aria-labelledby="playlist-title">
+        <header class="library-heading"><h2 id="playlist-title">Playlist</h2></header>
+        <div id="tracks" class="track-list" role="group" aria-labelledby="playlist-title"></div>
+      </section>
+    </div>
   </main>
 
   <dialog id="mode-dialog" class="mode-dialog" aria-labelledby="mode-heading">
