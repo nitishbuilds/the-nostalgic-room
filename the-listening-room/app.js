@@ -34,7 +34,6 @@ let motionOffset = 0;
 let motionLook = 0;
 let audioWanted = false;
 let lightsOff = false;
-let resumePlaylist = false;
 let transportRequest = 0;
 let focusRequest = 0;
 let muted = false;
@@ -56,7 +55,7 @@ function nearestTrack(position) {
 }
 
 function renderLook() {
-  scene?.setLook(look);
+  if (!lightsOff) scene?.setLook(look);
   audio.setLook(look);
   paintThemeAndVideo();
 
@@ -95,7 +94,6 @@ function paintThemeAndVideo() {
 }
 
 function setTarget(value) {
-  if (lightsOff) return;
   target = clamp(value, -1, 1);
   if (reduceMotion.matches) {
     look = target;
@@ -172,7 +170,7 @@ function stepTrack(direction) {
 $('previous').addEventListener('click', () => stepTrack(-1));
 $('next').addEventListener('click', () => stepTrack(1));
 window.addEventListener('keydown', event => {
-  if (lightsOff || modeDialog.open || event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (modeDialog.open || event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   stepTrack(event.key === 'ArrowRight' ? 1 : -1);
@@ -370,7 +368,7 @@ async function prepareFocusedAudio() {
 $('play').addEventListener('click', () => setAudioWanted(!audioWanted));
 
 async function setAudioWanted(wanted) {
-  if (wanted === audioWanted || (wanted && lightsOff)) return;
+  if (wanted === audioWanted) return;
   const request = ++transportRequest;
   audioWanted = wanted;
   setRoomStatus('');
@@ -408,7 +406,6 @@ lightSwitch.addEventListener('click', () => {
   room.toggleAttribute('data-lights-off', lightsOff);
   lightSwitch.setAttribute('aria-checked', String(!lightsOff));
   lightSwitch.title = lightsOff ? 'Turn room lights on' : 'Turn room lights off';
-  $('listening').inert = lightsOff;
   $('recenter').disabled = lightsOff;
   scene?.setLights(!lightsOff);
 
@@ -417,13 +414,11 @@ lightSwitch.addEventListener('click', () => {
     cancelAnimationFrame(frame);
     frame = 0;
     if (drag) finishDrag({ pointerId: drag.id });
-    resumePlaylist = audioWanted;
-    setAudioWanted(false);
     screenVideo.startPlayback();
   } else {
     // In phone mode, the next sensor reading re-establishes the current direction.
     motionCentre = null;
-    if (resumePlaylist) setAudioWanted(true);
+    scene?.setLook(look);
   }
 });
 
@@ -451,7 +446,7 @@ reduceMotion.addEventListener('change', renderLook);
 selectMode('pc');
 applyVolume();
 
-import('./room-scene.js?v=20261210-lights')
+import('./room-scene.js?v=20261210-theater')
   .then(({ createRoomScene }) => {
     scene = createRoomScene(stage, $('room-canvas'), $('room-screen'));
     scene.setLook(look);
