@@ -19,6 +19,12 @@ class RoomScreen {
     this.fullscreen = root.querySelector('#film-fullscreen');
     this.controls = root.querySelector('#film-controls');
     this.fileInput = root.querySelector('#film-file');
+    this.credit = root.querySelector('.film-credit');
+    this.creditTitle = root.querySelector('#film-title');
+    this.creditCaption = root.querySelector('#film-caption');
+    this.defaultCredit = this.creditTitle.textContent;
+    this.trackCredits = new Map(config.tracks.filter(track => track.backgroundVideo)
+      .map(track => [track.backgroundVideo, track.videoTitle || track.title]));
 
     this.toggle.addEventListener('click', () => {
       this.userPaused = !this.paused;
@@ -76,13 +82,41 @@ class RoomScreen {
       layer.ready = true;
       this.paint();
     });
-    video.addEventListener('error', () => {
+    const fail = () => {
+      if (layer.failed || !video.isConnected) return;
       layer.failed = true;
       layer.ready = false;
+      layer.stream?.destroy();
+      layer.stream = null;
       this.paint();
-    });
+    };
+    video.addEventListener('error', fail);
     this.videoLayers.append(video);
-    video.src = source;
+    if (source.endsWith('.m3u8')) {
+      this.attachStream(source, layer, fail).catch(fail);
+    } else {
+      video.src = source;
+      if (!this.paused) this.play(video);
+    }
+  }
+
+  async attachStream(source, layer, fail) {
+    const { video } = layer;
+    const { default: Hls } = await import('./vendor/hls/hls.light.mjs');
+    if (!video.isConnected) return;
+    if (Hls.isSupported()) {
+      const stream = new Hls({ enableWorker: false, maxBufferLength: 14, backBufferLength: 14 });
+      layer.stream = stream;
+      stream.on(Hls.Events.ERROR, (_event, error) => {
+        if (error.fatal) fail();
+      });
+      stream.loadSource(source);
+      stream.attachMedia(video);
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = source;
+    } else {
+      throw new Error('Streaming is unavailable.');
+    }
     if (!this.paused) this.play(video);
   }
 
@@ -90,7 +124,15 @@ class RoomScreen {
     const visible = [...this.wanted].filter(([source]) => this.layers.get(source)?.ready);
     const loading = [...this.wanted].some(([source]) => source && !this.layers.get(source)?.failed);
     if (!visible.length && loading && this.layers.get(this.active)?.ready) visible.push([this.active, 1]);
+    const previousSource = this.active;
     this.active = visible.reduce((best, entry) => !best || entry[1] > best[1] ? entry : best, null)?.[0] ?? null;
+
+    if (previousSource !== this.active) {
+      const title = this.trackCredits.get(this.active);
+      this.credit.hidden = !this.active || this.active === this.localSource;
+      this.creditTitle.textContent = title ?? this.defaultCredit;
+      this.creditCaption.hidden = Boolean(title);
+    }
 
     // Source-over composition gives both videos their requested share during a crossfade.
     const total = visible.reduce((sum, entry) => sum + entry[1], 0);
@@ -102,6 +144,7 @@ class RoomScreen {
       if (!this.wanted.has(source) && !appearance.has(source)) {
         this.layers.delete(source);
         layer.video.pause();
+        layer.stream?.destroy();
         layer.video.removeAttribute('src');
         layer.video.load();
         layer.video.remove();

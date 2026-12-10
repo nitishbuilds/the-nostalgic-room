@@ -8,9 +8,9 @@
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
   <link rel="stylesheet" href="./styles.css?v=20261210-glass">
-  <script defer src="./room-config.js?v=20261210-room"></script>
+  <script defer src="./room-config.js?v=20261210-clips"></script>
   <script defer src="./audio.js?v=20261210-2"></script>
-  <script defer src="./room-screen.js?v=20261210-lights"></script>
+  <script defer src="./room-screen.js?v=20261210-clips"></script>
   <script defer src="./app.js?v=20261210-theater"></script>
 </head>
 <body>
@@ -64,7 +64,7 @@
         <div class="film-bar">
           <div class="film-credit">
             <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
-            <div><strong>Suki Waterhouse</strong><span>Live at Omeara · 9 June 2022</span></div>
+            <div><strong id="film-title">Suki Waterhouse</strong><span id="film-caption">Live at Omeara · 9 June 2022</span></div>
           </div>
           <div id="film-controls" class="film-controls" hidden>
             <button id="film-toggle" class="button icon-button" type="button" aria-label="Pause video" title="Pause video">
