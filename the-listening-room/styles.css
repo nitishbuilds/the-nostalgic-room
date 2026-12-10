@@ -221,3 +221,57 @@ h1 { margin: 10px 0 0; font: normal clamp(3.45rem, 6.45vw, 7rem)/.88 var(--serif
   border-radius: 0;
   background: #000;
 }
+
+.wall-switch {
+  position: absolute;
+  z-index: 2;
+  top: 28%;
+  left: clamp(10px, 1.5vw, 23px);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 63px;
+  padding: 4px 5px;
+  border-radius: 7px;
+}
+.switch-plate {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 40px;
+  border: 1px solid #756c5f;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #49443a, #25231e);
+  box-shadow: 0 2px 5px #0a0907a0, inset 0 1px 0 #ffffff18;
+}
+.switch-rocker {
+  width: 13px;
+  height: 21px;
+  border: 1px solid #27241d;
+  border-radius: 3px;
+  background: linear-gradient(#aaa396 0 42%, #71695b 43% 100%);
+  box-shadow: 0 2px 2px #0009;
+}
+.switch-label {
+  color: #f0eae0;
+  font-size: .62rem;
+  font-weight: 650;
+  text-shadow: 0 1px 4px #000, 0 2px 7px #000;
+}
+.wall-switch[aria-checked="false"] .switch-plate {
+  border-color: #646460;
+  background: #252523;
+}
+.wall-switch[aria-checked="false"] .switch-rocker {
+  background: linear-gradient(#514e47 0 57%, #a29c91 58% 100%);
+  box-shadow: 0 -1px 2px #0009;
+}
+.room[data-lights-off] .stage { background: #08090b; cursor: default; }
+.room[data-lights-off] .film-credit,
+.room[data-lights-off] #movement-hint,
+.room[data-lights-off] .recenter { visibility: hidden; }
+.room[data-lights-off] .listening { opacity: .32; }
+
+@media (max-width: 690px) {
+  .wall-switch { top: 8px; left: 8px; }
+}

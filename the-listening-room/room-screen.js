@@ -135,6 +135,11 @@ class RoomScreen {
     });
   }
 
+  startPlayback() {
+    this.userPaused = false;
+    this.syncPlayback();
+  }
+
   syncPlayback() {
     for (const { video, failed } of this.layers.values()) {
       if (this.paused) video.pause();

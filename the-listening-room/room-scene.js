@@ -246,7 +246,8 @@ function buildRoom(scene) {
   rightLight.position.set(6.74, 5.96, -1.4);
   scene.add(rightLight);
 
-  scene.add(new THREE.HemisphereLight('#dcd7cc', '#6b5241', 1.25));
+  const ambient = new THREE.HemisphereLight('#dcd7cc', '#6b5241', 1.25);
+  scene.add(ambient);
   const fill = new THREE.DirectionalLight('#eadac6', 1.85);
   fill.position.set(-5, 8, 8);
   fill.castShadow = true;
@@ -255,6 +256,23 @@ function buildRoom(scene) {
   fill.shadow.bias = -.0005;
   fill.shadow.normalBias = .035;
   scene.add(fill);
+
+  // Leave only a little screen spill on the cabinet and front of the room.
+  const screenSpill = new THREE.PointLight('#bbc9e9', 0, 6, 2);
+  screenSpill.position.set(SCREEN.x, SCREEN.y - .7, SCREEN.z + .95);
+  scene.add(screenSpill);
+  const houseLights = [overhead, warmLight, leftLight, rightLight, fill];
+  const ambientLevel = ambient.intensity;
+  const intensities = houseLights.map(light => light.intensity);
+  const glowColor = glow.color.clone();
+
+  return function setLighting(lit) {
+    houseLights.forEach((light, index) => { light.intensity = lit ? intensities[index] : 0; });
+    ambient.intensity = lit ? ambientLevel : .018;
+    screenSpill.intensity = lit ? 0 : .77;
+    lampShade.emissiveIntensity = lit ? .34 : 0;
+    glow.color.copy(glowColor).multiplyScalar(lit ? 1 : 0);
+  };
 }
 
 // Map the four screen corners to the native video element's CSS plane.
@@ -299,10 +317,11 @@ export function createRoomScene(stage, canvas, screen) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#292620');
   scene.fog = new THREE.Fog('#292620', 22, 43);
-  buildRoom(scene);
+  const setLighting = buildRoom(scene);
 
   const camera = new THREE.PerspectiveCamera(34, 1, .08, 59);
   let look = 0;
+  let lightsOn = true;
   let width = 0;
   let height = 0;
 
@@ -342,6 +361,12 @@ export function createRoomScene(stage, canvas, screen) {
     setLook(value) {
       if (look === value) return;
       look = value;
+      if (!canvas.hidden) draw();
+    },
+    setLights(lit) {
+      if (lightsOn === lit) return;
+      lightsOn = lit;
+      setLighting(lit);
       if (!canvas.hidden) draw();
     },
   };
