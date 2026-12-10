@@ -6,34 +6,25 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const room = $('room');
 const stage = $('stage');
-const scene = $('scene');
-const backdrop = $('backdrop') || scene;
-const roomImage = $('room-image');
-const playerCover = $('player-cover');
-const roomIcon = './assets/room-icon.png';
 const modeDialog = $('mode-dialog');
-const tracks = config.tracks.map((defaults, index) => ({
-  ...defaults,
+const trackList = $('tracks');
+const tracks = config.tracks.map((track, index) => ({
+  ...track,
   index,
-  position: clamp(defaults.position, -1, 1),
-  cover: defaults.cover || roomIcon,
+  position: clamp(track.position, -1, 1),
 }));
 const audio = new RoomAudio(tracks.map(track => track.position));
+const screenVideo = new RoomScreen(room, config, reduceMotion);
 const home = nearestTrack(0).position;
-const cardSpacing = tracks.slice(1).reduce((gap, track, index) =>
-  Math.min(gap, track.position - tracks[index].position), Infinity);
 
-let mode = null;
+let mode = 'pc';
+let scene = null;
 let look = home;
 let target = home;
-let travel = 0;
-let backdropTravel = 0;
-let pointerOffset = null;
 let frame = 0;
 let previousFrameTime = 0;
 let focused = null;
 let drag = null;
-let lastDragEnd = -Infinity;
 let motionAttempt = 0;
 let motionTimer = 0;
 let motionCentre = null;
@@ -45,38 +36,14 @@ let transportRequest = 0;
 let focusRequest = 0;
 let muted = false;
 
-// Song cards and their matching controls share the same configuration.
-$('customize-button')?.remove();
-$('customize-dialog')?.remove();
-$('compass-buttons').style.setProperty('--compass-hit', Math.min(100 / tracks.length, 25) + '%');
 for (const track of tracks) {
-  const label = 'Look toward ' + track.title;
-  const card = $('card-template').content.firstElementChild.cloneNode(true);
-  card.querySelector('img').src = track.cover;
-  card.querySelector('.card-art').classList.toggle('default-art', track.cover === roomIcon);
-  card.querySelector('.card-position').textContent = track.artist || '';
-  card.querySelector('.card-title').textContent = track.title;
-  card.setAttribute('aria-label', label);
-  card.title = track.title;
-  track.card = card;
-  card.addEventListener('focus', () => {
-    if (card.matches(':focus-visible')) lookFromControl(track.position);
-  });
-  card.addEventListener('click', event => {
-    if (event.detail && performance.now() - lastDragEnd < 270) return;
-    lookFromControl(track.position);
-  });
-  $('cards').append(card);
-
-  const marker = document.createElement('button');
-  marker.type = 'button';
-  marker.className = 'button compass-button';
-  marker.style.setProperty('--mark', mark(track.position));
-  marker.setAttribute('aria-label', label);
-  marker.title = track.title;
-  marker.addEventListener('click', () => lookFromControl(track.position));
-  track.marker = marker;
-  $('compass-buttons').append(marker);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'button track-button';
+  button.textContent = track.title;
+  button.addEventListener('click', () => lookFromControl(track.position));
+  track.button = button;
+  trackList.append(button);
 }
 
 function nearestTrack(position) {
@@ -85,60 +52,43 @@ function nearestTrack(position) {
   );
 }
 
-function resizeScene() {
-  const { width, height } = stage.getBoundingClientRect();
-  backdropTravel = Math.min(width * 0.06, 88);
-  // Keep the song cards apart without over-zooming the backdrop.
-  travel = Math.max(width * 0.34, height * 0.44, (tracks[0].card.offsetWidth + 18) / cardSpacing);
-  if (mode) {
-    const overscan = backdrop === scene ? travel : backdropTravel;
-    backdrop.style.setProperty('--room-overscan', Math.ceil(2 * overscan + 4) + 'px');
-  }
-  for (const track of tracks) {
-    track.card.style.setProperty('--card-offset', track.position * travel + 'px');
-  }
-  renderLook();
-}
-
-function mark(position) {
-  return (position + 1) * 50 + '%';
-}
-
 function renderLook() {
-  scene.style.setProperty('--room-shift', (-look * travel) + 'px');
-  backdrop.style.setProperty('--backdrop-shift', (-look * backdropTravel) + 'px');
-  $('compass-needle').style.setProperty('--look', mark(look));
-  // Map the cursor into the moving scene so the nearest visible card wins.
-  const soundLook = pointerOffset === null ? look : clamp(look + pointerOffset / travel, -1, 1);
-  const distance = Number.isFinite(cardSpacing) ? cardSpacing : 1;
-  for (const track of tracks) {
-    const focus = 1 - clamp(Math.abs(track.position - soundLook) / (distance * 2.6), 0, 1);
-    track.card.style.setProperty('--depth', focus.toFixed(3));
-  }
-  room.style.setProperty('--light-x', (50 + soundLook * 16) + '%');
-  audio.setLook(soundLook);
-  visuals.setLook(soundLook);
+  scene?.setLook(look);
+  audio.setLook(look);
+  paintThemeAndVideo();
 
-  const nearest = nearestTrack(soundLook);
-  if (focused !== nearest) {
-    focused = nearest;
-    for (const track of tracks) {
-      track.card.setAttribute('aria-pressed', String(track === nearest));
-      track.marker.setAttribute('aria-pressed', String(track === nearest));
-    }
-    playerCover.src = nearest.cover;
-    playerCover.closest('.now-playing').classList.toggle('default-art', nearest.cover === roomIcon);
-    const title = $('now-title');
-    title.textContent = nearest.title;
-    if (!reduceMotion.matches && room.dataset.mode) {
-      title.getAnimations().forEach(animation => animation.cancel());
-      title.animate([
-        { opacity: 0.25, transform: 'translateY(6px)', filter: 'blur(4px)' },
-        { opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' },
-      ], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    }
-    if (audioWanted) prepareFocusedAudio();
-  }
+  const nearest = nearestTrack(look);
+  if (focused === nearest) return;
+  focused = nearest;
+  for (const track of tracks) track.button.setAttribute('aria-pressed', String(track === nearest));
+  $('previous').disabled = nearest.index === 0;
+  $('next').disabled = nearest.index === tracks.length - 1;
+  $('now-title').textContent = nearest.title;
+  $('now-artist').textContent = nearest.artist ?? '';
+
+  if (!frame && target === look) keepTrackVisible(nearest.button);
+  if (audioWanted) prepareFocusedAudio();
+}
+
+function keepTrackVisible(button) {
+  const listBounds = trackList.getBoundingClientRect();
+  const bounds = button.getBoundingClientRect();
+  if (bounds.left < listBounds.left) trackList.scrollLeft += bounds.left - listBounds.left - 3;
+  else if (bounds.right > listBounds.right) trackList.scrollLeft += bounds.right - listBounds.right + 3;
+}
+
+function paintThemeAndVideo() {
+  const next = tracks.findIndex(track => track.position > look);
+  const left = tracks[next < 0 ? tracks.length - 1 : Math.max(0, next - 1)];
+  const right = tracks[next < 0 ? tracks.length - 1 : next];
+  const fraction = right === left ? 0 : clamp((look - left.position) / (right.position - left.position), 0, 1);
+  const mix = reduceMotion.matches ? Number(fraction > 0.5) : fraction ** 2 * (3 - 2 * fraction);
+  const accent = config.theme?.accent ?? '#d3c2a2';
+  const from = left.theme?.accent ?? accent;
+  const to = right.theme?.accent ?? accent;
+  document.documentElement.style.setProperty('--accent',
+    from === to ? from : 'color-mix(in srgb, ' + from + ' ' + ((1 - mix) * 100).toFixed(2) + '%, ' + to + ')');
+  screenVideo.setFocus(left, right, mix);
 }
 
 function setTarget(value) {
@@ -164,17 +114,16 @@ function step(time) {
   if (Math.abs(target - look) < 0.001 || reduceMotion.matches) look = target;
   renderLook();
   if (target !== look) frame = requestAnimationFrame(step);
+  else keepTrackVisible(focused.button);
 }
 
 function lookFromControl(position) {
-  pointerOffset = null;
   motionOffset = position - motionLook;
   setTarget(position);
 }
 
 function finishDrag(event) {
   if (drag?.id !== event.pointerId) return;
-  if (drag.moved) lastDragEnd = performance.now();
   drag = null;
   delete room.dataset.dragging;
 }
@@ -186,12 +135,12 @@ stage.addEventListener('lostpointercapture', event => {
 });
 
 stage.addEventListener('pointerdown', event => {
-  if (!mode || !event.isPrimary || event.button !== 0) return;
+  if (!event.isPrimary || event.button !== 0 || event.target.closest('button, label')) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: target, moved: false };
 });
 
 stage.addEventListener('pointermove', event => {
-  if (!mode || !event.isPrimary) return;
+  if (!event.isPrimary || event.target.closest('button, label')) return;
 
   if (drag?.id === event.pointerId) {
     const dx = event.clientX - drag.x;
@@ -207,27 +156,28 @@ stage.addEventListener('pointermove', event => {
 
   if (mode === 'pc' && event.pointerType === 'mouse' && event.buttons === 0) {
     const bounds = stage.getBoundingClientRect();
-    pointerOffset = event.clientX - bounds.left - bounds.width / 2;
-    setTarget(pointerOffset / bounds.width * 2.3);
+    const offset = (event.clientX - bounds.left) / bounds.width;
+    setTarget((offset - 0.5) * 2.2);
   }
 });
 
+function stepTrack(direction) {
+  const index = clamp(nearestTrack(target).index + direction, 0, tracks.length - 1);
+  lookFromControl(tracks[index].position);
+}
+$('previous').addEventListener('click', () => stepTrack(-1));
+$('next').addEventListener('click', () => stepTrack(1));
 window.addEventListener('keydown', event => {
-  if (!mode || modeDialog.open || event.target instanceof HTMLInputElement) return;
+  if (modeDialog.open || event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
-
-  const nearestTarget = pointerOffset !== null ? focused.index : nearestTrack(target).index;
-  const next = clamp(nearestTarget + (event.key === 'ArrowRight' ? 1 : -1), 0, tracks.length - 1);
-  lookFromControl(tracks[next].position);
+  stepTrack(event.key === 'ArrowRight' ? 1 : -1);
 });
 
-window.addEventListener('resize', resizeScene);
 $('recenter').addEventListener('click', () => {
   motionCentre = lastMotion;
   motionOffset = home;
   motionLook = 0;
-  pointerOffset = null;
   setTarget(home);
 });
 
@@ -313,33 +263,31 @@ function selectMode(selected) {
   clearTimeout(motionTimer);
   window.removeEventListener('deviceorientation', onOrientation);
   mode = selected;
-  pointerOffset = null;
   motionCentre = lastMotion = null;
   motionLook = 0;
   motionOffset = target;
   room.dataset.mode = mode;
   modeDialog.close();
-  $('header-actions').hidden = $('cards').hidden = $('hud').hidden = false;
   $('mode-label').textContent = mode === 'phone' ? 'Phone' : 'PC';
   $('mode-icon').setAttribute('href', mode === 'phone' ? '#i-phone' : '#i-pc');
   $('mode-button').setAttribute('aria-label', 'Change exploration mode, currently ' + (mode === 'phone' ? 'Phone' : 'PC'));
-  resizeScene();
-  visuals.retryPlayback();
+  renderLook();
+  screenVideo.syncPlayback();
 
   if (mode === 'phone') {
     setHint('Swipe to look around');
     enableOrientation(attempt);
   } else {
-    setHint('Move your mouse, drag, or use the arrow keys');
+    setHint(window.matchMedia('(pointer: coarse)').matches
+      ? 'Swipe or choose a track to look around'
+      : 'Move your mouse, drag, or use the arrow keys');
   }
 }
 
 for (const option of modeDialog.querySelectorAll('[data-mode]')) {
   option.addEventListener('click', () => selectMode(option.dataset.mode));
 }
-modeDialog.addEventListener('cancel', event => { if (!mode) event.preventDefault(); });
 $('mode-button').addEventListener('click', () => {
-  $('close-mode').hidden = false;
   for (const option of modeDialog.querySelectorAll('[data-mode]')) {
     option.setAttribute('aria-pressed', String(option.dataset.mode === mode));
   }
@@ -427,7 +375,7 @@ $('play').addEventListener('click', async () => {
     return;
   }
 
-  visuals.retryPlayback();
+  screenVideo.syncPlayback();
   try {
     const resumed = audio.resume();
     audio.context.onstatechange = () => {
@@ -468,133 +416,13 @@ function setRoomStatus(message) {
   status.hidden = !message;
 }
 
-class RoomVisuals {
-  constructor() {
-    this.layers = new Map();
-    this.wanted = new Map();
-    this.lastVisible = null;
-    this.baseTheme = { surface: '#20150f', accent: '#f2af76', ...config.theme };
-    this.previousLook = null;
-  }
-
-  setLook(position) {
-    const reduced = reduceMotion.matches;
-    if (this.previousLook === position && this.reduced === reduced) return;
-    this.previousLook = position;
-    this.reduced = reduced;
-
-    const last = tracks.length - 1;
-    const next = tracks.findIndex(track => track.position > position);
-    const left = tracks[next === -1 ? last : Math.max(0, next - 1)];
-    const right = tracks[next === -1 ? last : next];
-    const distance = right.position - left.position;
-    const fraction = distance > 0 ? clamp((position - left.position) / distance, 0, 1) : 0;
-    const mix = reduced ? Number(fraction > 0.5) : fraction ** 2 * (3 - 2 * fraction);
-
-    for (const key of ['surface', 'accent']) {
-      const from = left.theme?.[key] ?? this.baseTheme[key];
-      const to = right.theme?.[key] ?? this.baseTheme[key];
-      document.documentElement.style.setProperty('--' + key,
-        from === to ? from : `color-mix(in srgb, ${from} ${(100 * (1 - mix)).toFixed(2)}%, ${to})`);
-    }
-
-    if (reduced) {
-      this.wanted = new Map();
-      this.lastVisible = null;
-    } else {
-      const leftVideo = left.backgroundVideo || config.backgroundVideo || '';
-      const rightVideo = right.backgroundVideo || config.backgroundVideo || '';
-      this.wanted = leftVideo === rightVideo
-        ? new Map([[leftVideo, 1]])
-        : new Map([[leftVideo, 1 - mix], [rightVideo, mix]]);
-      for (const source of this.wanted.keys()) {
-        if (source && !this.layers.has(source)) this.loadVideo(source);
-      }
-    }
-    this.paintVideos();
-  }
-
-  loadVideo(source) {
-    const video = document.createElement('video');
-    const layer = { video, ready: false, failed: false };
-    this.layers.set(source, layer);
-    video.className = 'room-video';
-    video.loop = video.muted = video.defaultMuted = video.playsInline = true;
-    video.setAttribute('aria-hidden', 'true');
-    video.addEventListener('playing', () => {
-      layer.ready = true;
-      video.dataset.playing = '';
-      this.paintVideos();
-    });
-    video.addEventListener('error', () => {
-      layer.failed = true;
-      layer.ready = false;
-      delete video.dataset.playing;
-      this.paintVideos();
-    });
-    backdrop.append(video);
-    video.src = source;
-    video.play().catch(() => {});
-  }
-
-  paintVideos() {
-    const ready = [];
-    let total = 0;
-    for (const [source, weight] of this.wanted) {
-      if (!weight) continue;
-      const layer = this.layers.get(source);
-      if (!source || layer.failed) {
-        total += weight; // The photo is the bottom layer.
-      } else if (layer.ready) {
-        ready.push({ source, weight });
-        total += weight;
-      }
-    }
-
-    // Hold the last frame if all requested videos are still loading.
-    if (!total && this.wanted.size && this.lastVisible) {
-      const previous = this.layers.get(this.lastVisible);
-      if (previous?.ready) {
-        ready.push({ source: this.lastVisible, weight: 1 });
-        total = 1;
-      }
-    }
-    const visible = new Map();
-    for (let index = ready.length - 1; index >= 0; index--) {
-      const { source, weight } = ready[index];
-      // Source-over composition gives each video its requested share of the image.
-      visible.set(source, { opacity: Math.min(1, weight / total), order: index + 1 });
-      total -= weight;
-    }
-    this.lastVisible = ready.reduce((best, entry) => !best || entry.weight > best.weight ? entry : best, null)?.source ?? null;
-
-    for (const [source, layer] of this.layers) {
-      const appearance = visible.get(source);
-      if (!this.wanted.has(source) && !appearance) {
-        this.layers.delete(source);
-        layer.video.pause();
-        layer.video.removeAttribute('src');
-        layer.video.load();
-        layer.video.remove();
-      } else {
-        layer.video.style.opacity = appearance?.opacity ?? 0;
-        layer.video.style.zIndex = appearance?.order ?? 0;
-      }
-    }
-  }
-
-  retryPlayback() {
-    for (const { video, failed } of this.layers.values()) {
-      if (video.paused && !failed) video.play().catch(() => {});
-    }
-  }
-}
-
-roomImage.src = config.background;
-const visuals = new RoomVisuals();
 reduceMotion.addEventListener('change', renderLook);
-resizeScene();
+selectMode('pc');
 applyVolume();
-$('mode-heading').tabIndex = -1;
-modeDialog.showModal();
-$('mode-heading').focus({ preventScroll: true });
+
+import('./room-scene.js?v=20261210-room')
+  .then(({ createRoomScene }) => {
+    scene = createRoomScene(stage, $('room-canvas'), $('room-screen'));
+    scene.setLook(look);
+  })
+  .catch(() => { /* Keep the native video and player usable without WebGL. */ });

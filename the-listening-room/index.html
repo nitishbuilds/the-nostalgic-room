@@ -3,140 +3,133 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#20150f">
+  <meta name="theme-color" content="#151513">
   <meta name="description" content="An immersive listening room. Look around to bring a different song into focus.">
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=20261210-5">
-  <script defer src="./room-config.js?v=20261210-6"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261210-room">
+  <script defer src="./room-config.js?v=20261210-room"></script>
   <script defer src="./audio.js?v=20261210-2"></script>
-  <script defer src="./app.js?v=20261210-5"></script>
+  <script defer src="./room-screen.js?v=20261210-room"></script>
+  <script defer src="./app.js?v=20261210-room"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="i-wave" viewBox="0 0 24 24">
-      <path d="M3 12h3m3-4v8m3-12v16m3-13v10m3-7v4h3"></path>
-    </symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24">
-      <rect x="6.5" y="2.75" width="11" height="18.5" rx="2.2"></rect><path d="M11 17.8h2"></path>
-    </symbol>
-    <symbol id="i-pc" viewBox="0 0 24 24">
-      <rect x="3" y="4.5" width="18" height="12" rx="2"></rect><path d="M12 16.5v3.75m-4 0h8"></path>
-    </symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.75 20 12 8 19.25Z" fill="currentColor" stroke="none"></path></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.8"></path></symbol>
-    <symbol id="i-volume" viewBox="0 0 24 24">
-      <path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11-1a5.5 5.5 0 0 1 0 8m2.8-10.5a9 9 0 0 1 0 13"></path>
-    </symbol>
-    <symbol id="i-mute" viewBox="0 0 24 24">
-      <path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11.5.5 5 5m0-5-5 5"></path>
-    </symbol>
-    <symbol id="i-center" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="6.5"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor"></circle>
-      <path d="M12 2.5v3m0 13v3m-9.5-9.5h3m13 0h3"></path>
-    </symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m-5-5 5 5-5 5"></path></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h3m3-4v8m3-12v16m3-13v10m3-7v4h3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.75" width="11" height="18.5" rx="2.2"/><path d="M11 17.8h2"/></symbol>
+    <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M12 16.5v3.75m-4 0h8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.75 20 12 8 19.25Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.8"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11-1a5.5 5.5 0 0 1 0 8m2.8-10.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11.5.5 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M12 2.5v3m0 13v3m-9.5-9.5h3m13 0h3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-previous" viewBox="0 0 24 24"><path d="M5 5v14m13-13L8 12l10 6z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M19 5v14M6 6l10 6-10 6z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5m0 8v5h-5M8 21H3v-5"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4m-4 4h4m10-4h4m-4 4h4"/></symbol>
   </svg>
 
-  <main id="room" class="room" aria-label="The Listening Room">
-    <div id="stage" class="stage" aria-label="Listening room scene">
-      <div id="backdrop" class="backdrop" aria-hidden="true">
-        <img id="room-image" class="room-image" src="./assets/fjord.webp" alt="" draggable="false" fetchpriority="high">
-      </div>
-      <div id="scene" class="scene">
-        <div id="cards" class="cards" hidden></div>
-      </div>
-    </div>
-    <div class="vignette" aria-hidden="true"></div>
-
+  <main id="room" class="room" aria-labelledby="room-title">
     <header class="header">
-      <div class="brand">
-        <span class="brand-mark"><svg class="icon"><use href="#i-wave"></use></svg></span>
-        <h1>The Listening Room</h1>
+      <div>
+        <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg><span>The Nostalgic Room</span></div>
+        <h1 id="room-title">The Listening Room</h1>
       </div>
-      <div id="header-actions" class="header-actions" hidden>
-        <button id="mode-button" class="button chrome-button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode">
-          <svg class="icon"><use id="mode-icon" href="#i-pc"></use></svg>
-          <span id="mode-label">PC</span>
-        </button>
-      </div>
+      <button id="mode-button" class="button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode, currently PC">
+        <svg class="icon" aria-hidden="true"><use id="mode-icon" href="#i-pc"/></svg>
+        <span id="mode-label">PC</span>
+        <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
     </header>
 
-    <div id="hud" class="hud" hidden>
-      <div class="navigation">
-        <p id="movement-hint" class="movement-hint" role="status"></p>
-        <div class="navigation-controls">
-          <div class="compass" role="group" aria-label="Look toward a song">
-            <div class="compass-line" aria-hidden="true"></div>
-            <div id="compass-needle" class="compass-needle" aria-hidden="true"></div>
-            <div id="compass-buttons" class="compass-buttons"></div>
+    <section class="viewing-room" aria-label="Concert screening room">
+      <div id="stage" class="stage">
+        <canvas id="room-canvas" aria-hidden="true"></canvas>
+        <div id="room-screen" class="room-screen">
+          <div id="video-layers" class="video-layers" aria-hidden="true"></div>
+          <div id="film-placeholder" class="film-placeholder">
+            <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+            <label class="button file-button">
+              <input id="film-file" type="file" accept="video/*">
+              <span>Open concert video</span>
+            </label>
           </div>
-          <button id="recenter" class="button chrome-button recenter" type="button" title="Recenter">
-            <svg class="icon"><use href="#i-center"></use></svg>
-            <span>Recenter</span>
-          </button>
+        </div>
+        <div class="film-bar">
+          <div class="film-credit">
+            <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
+            <div><strong>Suki Waterhouse</strong><span>Live at Omeara · 9 June 2022</span></div>
+          </div>
+          <div id="film-controls" class="film-controls" hidden>
+            <button id="film-toggle" class="button icon-button" type="button" aria-label="Pause video" title="Pause video">
+              <svg class="icon" aria-hidden="true"><use id="film-toggle-icon" href="#i-pause"/></svg>
+            </button>
+            <button id="film-fullscreen" class="button icon-button" type="button" aria-label="Fullscreen video" title="Fullscreen video">
+              <svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>
+            </button>
+          </div>
         </div>
       </div>
+      <div class="viewing-controls">
+        <p id="movement-hint">Move your mouse, drag, or use the arrow keys</p>
+        <p id="film-status" role="status" hidden></p>
+        <button id="recenter" class="button recenter" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#i-center"/></svg><span>Recenter</span>
+        </button>
+      </div>
+    </section>
 
-      <div class="player" aria-label="Audio controls">
+    <section class="listening" aria-label="Listening controls">
+      <div class="player">
         <div class="now-playing">
-          <span class="player-cover"><img id="player-cover" alt=""></span>
+          <div class="player-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></div>
           <div class="now-playing-text">
-            <span class="player-label"><i class="status-dot" aria-hidden="true"></i> In focus</span>
+            <span class="player-label">In focus</span>
             <span id="now-title" class="now-title" aria-live="polite"></span>
+            <span id="now-artist" class="now-artist"></span>
           </div>
         </div>
-        <button id="play" class="button play-button" type="button" aria-label="Play" title="Play">
-          <svg class="icon"><use id="play-icon" href="#i-play"></use></svg>
-        </button>
+        <div class="transport">
+          <button id="previous" class="button icon-button" type="button" aria-label="Previous track" title="Previous track">
+            <svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg>
+          </button>
+          <button id="play" class="button play-button" type="button" aria-label="Play" title="Play">
+            <svg class="icon" aria-hidden="true"><use id="play-icon" href="#i-play"/></svg>
+          </button>
+          <button id="next" class="button icon-button" type="button" aria-label="Next track" title="Next track">
+            <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+          </button>
+        </div>
         <div class="volume-controls">
-          <button id="mute" class="button mute-button" type="button" aria-label="Mute" aria-pressed="false" title="Mute">
-            <svg class="icon"><use id="mute-icon" href="#i-volume"></use></svg>
+          <button id="mute" class="button icon-button" type="button" aria-label="Mute" aria-pressed="false" title="Mute">
+            <svg class="icon" aria-hidden="true"><use id="mute-icon" href="#i-volume"/></svg>
           </button>
           <input id="volume" class="volume" type="range" min="0" max="100" value="70" aria-label="Master volume">
         </div>
       </div>
-    </div>
-    <p id="room-status" class="room-status" role="status" hidden></p>
+      <div id="tracks" class="track-list" role="group" aria-label="Playlist"></div>
+      <p id="room-status" class="room-status" role="status" hidden></p>
+    </section>
   </main>
 
   <dialog id="mode-dialog" class="mode-dialog" aria-labelledby="mode-heading">
-    <button id="close-mode" class="button icon-button dialog-close" type="button" aria-label="Close mode chooser" hidden>
-      <svg class="icon"><use href="#i-close"></use></svg>
+    <button id="close-mode" class="button icon-button dialog-close" type="button" aria-label="Close mode chooser">
+      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
     </button>
-    <div class="intro-mark" aria-hidden="true">
-      <span class="record-groove"></span>
-      <svg class="icon"><use href="#i-wave"></use></svg>
-    </div>
-    <div class="intro-copy">
-      <h2 id="mode-heading">How do you want<br class="desktop-break"> to <em>explore?</em></h2>
-      <p>Look around the room to bring a song into focus.</p>
-    </div>
+    <h2 id="mode-heading">Explore the room</h2>
     <div class="mode-options">
-      <button class="button mode-option" type="button" data-mode="phone">
-        <span class="option-icon"><svg class="icon"><use href="#i-phone"></use></svg></span>
-        <span class="option-copy"><strong>Phone</strong><span>Tilt or swipe</span></span>
-        <svg class="icon option-arrow"><use href="#i-arrow"></use></svg>
-      </button>
       <button class="button mode-option" type="button" data-mode="pc">
-        <span class="option-icon"><svg class="icon"><use href="#i-pc"></use></svg></span>
-        <span class="option-copy"><strong>PC</strong><span>Move your mouse or drag</span></span>
-        <svg class="icon option-arrow"><use href="#i-arrow"></use></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-pc"/></svg>
+        <span><strong>PC</strong><small>Move your mouse or drag</small></span>
+      </button>
+      <button class="button mode-option" type="button" data-mode="phone">
+        <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+        <span><strong>Phone</strong><small>Tilt or swipe</small></span>
       </button>
     </div>
   </dialog>
-
-  <template id="card-template">
-    <button class="song-card button" type="button">
-      <span class="card-art"><img alt="" draggable="false"></span>
-      <span class="card-copy">
-        <span class="card-position"></span>
-        <span class="card-title"></span>
-      </span>
-      <span class="card-signal" aria-hidden="true"><i></i><i></i><i></i></span>
-    </button>
-  </template>
 
   <noscript><p class="noscript">Enable JavaScript to explore and play the room.</p></noscript>
 </body>
