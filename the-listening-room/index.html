@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#20150f">
+  <meta name="description" content="An immersive listening room. Look around to bring a different song into focus.">
+  <title>The Listening Room</title>
+  <link rel="icon" href="./assets/room-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./room-config.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-wave" viewBox="0 0 24 24">
+      <path d="M3 12h3m3-4v8m3-12v16m3-13v10m3-7v4h3"></path>
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24">
+      <rect x="6.5" y="2.75" width="11" height="18.5" rx="2.2"></rect><path d="M11 17.8h2"></path>
+    </symbol>
+    <symbol id="i-pc" viewBox="0 0 24 24">
+      <rect x="3" y="4.5" width="18" height="12" rx="2"></rect><path d="M12 16.5v3.75m-4 0h8"></path>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.75 20 12 8 19.25Z" fill="currentColor" stroke="none"></path></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.8"></path></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24">
+      <path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11-1a5.5 5.5 0 0 1 0 8m2.8-10.5a9 9 0 0 1 0 13"></path>
+    </symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24">
+      <path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11.5.5 5 5m0-5-5 5"></path>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path d="M5 6h14M5 12h14M5 18h14"></path>
+      <circle cx="9" cy="6" r="2" fill="var(--icon-bg, #241913)"></circle>
+      <circle cx="15" cy="12" r="2" fill="var(--icon-bg, #241913)"></circle>
+      <circle cx="10" cy="18" r="2" fill="var(--icon-bg, #241913)"></circle>
+    </symbol>
+    <symbol id="i-center" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="6.5"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor"></circle>
+      <path d="M12 2.5v3m0 13v3m-9.5-9.5h3m13 0h3"></path>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"></path></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h14m-5-5 5 5-5 5"></path></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"></path>
+    </symbol>
+  </svg>
+
+  <main id="room" class="room" aria-label="The Listening Room">
+    <div id="stage" class="stage" aria-label="Listening room scene">
+      <div id="scene" class="scene">
+        <img id="room-image" class="room-image" alt="" draggable="false" fetchpriority="high">
+        <div id="cards" class="cards" hidden></div>
+      </div>
+    </div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="header">
+      <div class="brand">
+        <span class="brand-mark"><svg class="icon"><use href="#i-wave"></use></svg></span>
+        <h1>The Listening Room</h1>
+      </div>
+      <div id="header-actions" class="header-actions" hidden>
+        <button id="mode-button" class="button chrome-button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode">
+          <svg class="icon"><use id="mode-icon" href="#i-pc"></use></svg>
+          <span id="mode-label">PC</span>
+        </button>
+        <button id="customize-button" class="button chrome-button" type="button" aria-haspopup="dialog" aria-label="Customize room">
+          <svg class="icon"><use href="#i-settings"></use></svg>
+          <span>Customize<span class="customize-suffix"> room</span></span>
+        </button>
+      </div>
+    </header>
+
+    <div id="hud" class="hud" hidden>
+      <div class="navigation">
+        <p id="movement-hint" class="movement-hint" role="status"></p>
+        <div class="navigation-controls">
+          <div class="compass" role="group" aria-label="Look toward a song">
+            <div class="compass-line" aria-hidden="true"></div>
+            <div id="compass-needle" class="compass-needle" aria-hidden="true"></div>
+            <div id="compass-buttons" class="compass-buttons"></div>
+          </div>
+          <button id="recenter" class="button chrome-button recenter" type="button" title="Recenter">
+            <svg class="icon"><use href="#i-center"></use></svg>
+            <span>Recenter</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="player" aria-label="Audio controls">
+        <div class="now-playing">
+          <img id="player-cover" class="player-cover" alt="">
+          <div class="now-playing-text">
+            <span class="player-label"><i class="status-dot" aria-hidden="true"></i> In focus</span>
+            <span id="now-title" class="now-title" aria-live="polite"></span>
+          </div>
+        </div>
+        <button id="play" class="button play-button" type="button" aria-label="Play" title="Play">
+          <svg class="icon"><use id="play-icon" href="#i-play"></use></svg>
+        </button>
+        <div class="volume-controls">
+          <button id="mute" class="button mute-button" type="button" aria-label="Mute" aria-pressed="false" title="Mute">
+            <svg class="icon"><use id="mute-icon" href="#i-volume"></use></svg>
+          </button>
+          <input id="volume" class="volume" type="range" min="0" max="100" value="70" aria-label="Master volume">
+        </div>
+      </div>
+    </div>
+    <p id="room-status" class="room-status" role="status" hidden></p>
+  </main>
+
+  <dialog id="mode-dialog" class="mode-dialog" aria-labelledby="mode-heading">
+    <button id="close-mode" class="button icon-button dialog-close" type="button" aria-label="Close mode chooser" hidden>
+      <svg class="icon"><use href="#i-close"></use></svg>
+    </button>
+    <div class="intro-mark" aria-hidden="true">
+      <span class="record-groove"></span>
+      <svg class="icon"><use href="#i-wave"></use></svg>
+    </div>
+    <div class="intro-copy">
+      <h2 id="mode-heading">How do you want<br class="desktop-break"> to <em>explore?</em></h2>
+      <p>Look around the room to bring a song into focus.</p>
+    </div>
+    <div class="mode-options">
+      <button class="button mode-option" type="button" data-mode="phone">
+        <span class="option-icon"><svg class="icon"><use href="#i-phone"></use></svg></span>
+        <span class="option-copy"><strong>Phone</strong><span>Tilt or swipe</span></span>
+        <svg class="icon option-arrow"><use href="#i-arrow"></use></svg>
+      </button>
+      <button class="button mode-option" type="button" data-mode="pc">
+        <span class="option-icon"><svg class="icon"><use href="#i-pc"></use></svg></span>
+        <span class="option-copy"><strong>PC</strong><span>Move your mouse or drag</span></span>
+        <svg class="icon option-arrow"><use href="#i-arrow"></use></svg>
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="customize-dialog" class="customize-dialog" aria-labelledby="customize-heading">
+    <div class="customize-header">
+      <div>
+        <h2 id="customize-heading">Customize room</h2>
+        <p>Changes stay on this device until you reload or close this tab.</p>
+      </div>
+      <button id="close-customize" class="button icon-button" type="button" aria-label="Close customization">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="customize-body">
+      <section class="background-setting" aria-labelledby="background-heading">
+        <div>
+          <h3 id="background-heading">Background</h3>
+          <span class="filename" id="background-file">Default image</span>
+        </div>
+        <label class="button file-button">
+          <svg class="icon"><use href="#i-upload"></use></svg>
+          Choose image
+          <input id="image-input" class="file-input" type="file" accept="image/*">
+        </label>
+        <p id="image-error" class="file-error" role="status" hidden></p>
+      </section>
+      <div id="track-settings" class="track-settings"></div>
+    </div>
+    <footer class="customize-footer">
+      <button id="restore" class="button restore-button" type="button">Restore demo room</button>
+      <span id="customize-status" class="customize-status" role="status"></span>
+    </footer>
+  </dialog>
+
+  <template id="card-template">
+    <button class="song-card button" type="button">
+      <span class="card-art"><img alt="" draggable="false"></span>
+      <span class="card-copy">
+        <span class="card-position"></span>
+        <span class="card-title"></span>
+      </span>
+      <span class="card-signal" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+  </template>
+  <template id="track-setting-template">
+    <section class="track-setting">
+      <h3></h3>
+      <div class="track-fields">
+        <label class="track-title-label"><span>Song title</span><input type="text" maxlength="80" autocomplete="off"></label>
+        <label class="button file-button">
+          <svg class="icon"><use href="#i-upload"></use></svg>
+          Replace audio
+          <input class="file-input" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac">
+        </label>
+      </div>
+      <span class="filename"></span>
+      <p class="file-error" role="status" hidden></p>
+    </section>
+  </template>
+
+  <noscript><p class="noscript">Enable JavaScript to explore and play the room.</p></noscript>
+</body>
+</html>
