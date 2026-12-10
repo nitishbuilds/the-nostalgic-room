@@ -23,7 +23,7 @@ class RoomScreen {
     this.creditTitle = root.querySelector('#film-title');
     this.creditCaption = root.querySelector('#film-caption');
     this.defaultCredit = this.creditTitle.textContent;
-    this.trackCredits = new Map(config.tracks.filter(track => track.backgroundVideo)
+    this.trackCredits = new Map(config.tracks.filter(track => track.backgroundVideo && track.backgroundVideo !== config.backgroundVideo)
       .map(track => [track.backgroundVideo, track.videoTitle || track.title]));
 
     this.toggle.addEventListener('click', () => {
