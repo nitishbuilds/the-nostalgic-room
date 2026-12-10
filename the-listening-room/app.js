@@ -237,7 +237,7 @@ function readOrientation(event) {
 }
 
 function onOrientation(event) {
-  if (mode !== 'phone' || modeDialog.open || customizeDialog.open) return;
+  if (mode !== 'phone' || modeDialog.open) return;
   const motion = readOrientation(event);
   if (!motion) return;
 
