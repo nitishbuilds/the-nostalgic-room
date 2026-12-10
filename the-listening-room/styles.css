@@ -270,7 +270,7 @@ h1 { margin: 10px 0 0; font: normal clamp(3.45rem, 6.45vw, 7rem)/.88 var(--serif
 .room[data-lights-off] .film-credit,
 .room[data-lights-off] #movement-hint,
 .room[data-lights-off] .recenter { visibility: hidden; }
-.room[data-lights-off] .listening { opacity: .32; }
+.room[data-lights-off] .room-screen:not([data-projected]) { width: min(86%, 746px); }
 
 @media (max-width: 690px) {
   .wall-switch { top: 8px; left: 8px; }

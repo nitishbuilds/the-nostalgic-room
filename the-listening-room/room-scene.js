@@ -276,12 +276,18 @@ function buildRoom(scene) {
 }
 
 // Map the four screen corners to the native video element's CSS plane.
-function projectScreen(camera, element, width, height) {
+function projectScreen(camera, element, width, height, scale) {
   const points = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, y]) => {
     const point = new THREE.Vector3(SCREEN.x + x * SCREEN.width / 2, SCREEN.y + y * SCREEN.height / 2, SCREEN.z).project(camera);
     return { x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2 };
   });
-  const [a, b, c, d] = points;
+  const center = points.reduce((sum, point) => ({
+    x: sum.x + point.x / 4, y: sum.y + point.y / 4,
+  }), { x: 0, y: 0 });
+  const [a, b, c, d] = points.map(point => ({
+    x: center.x + (point.x - center.x) * scale,
+    y: center.y + (point.y - center.y) * scale,
+  }));
   const dx1 = b.x - d.x;
   const dx2 = c.x - d.x;
   const dy1 = b.y - d.y;
@@ -330,7 +336,7 @@ export function createRoomScene(stage, canvas, screen) {
     camera.position.set(-1.16 + look * 1.48, 2.88, SCREEN.z + DISTANCE);
     camera.lookAt(look * .67, 2.62, SCREEN.z);
     renderer.render(scene, camera);
-    projectScreen(camera, screen, width, height);
+    projectScreen(camera, screen, width, height, lightsOn ? 1 : 1.13);
   }
 
   const resize = new ResizeObserver(([entry]) => {
