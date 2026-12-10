@@ -21,7 +21,7 @@ Serve the files over HTTP so the browser can fetch the audio and load the 3D mod
 ## Update the room
 
 1. Add audio and video files to `the-listening-room/assets/`.
-2. Edit `the-listening-room/room-config.js`. Set `backgroundVideo` to the default concert loop. Each track needs a `title`, `file`, and `position`. Add `artist` for a credit, `backgroundVideo` for a track-specific silent loop, or `theme.accent` for the UI outlines.
+2. Edit `the-listening-room/room-config.js`. Set `backgroundVideo` to the default concert loop. Each track needs a `title`, `file`, and `position`. Add `artist` for a credit, `backgroundVideo` for a track-specific silent loop, or `theme.accent` for the UI outlines. Set `videoTitle` if the clip needs a different label from the track title.
 3. Keep tracks in left-to-right order with distinct positions between -1 and 1. Positions near 0 are closest to the center.
 4. Use relative paths such as `./assets/my-track.mp3` and match filename capitalization. Update the version in the configuration script URL in `index.html` when you change it.
 
@@ -40,5 +40,7 @@ Serve the files over HTTP so the browser can fetch the audio and load the 3D mod
 In **Settings → Pages**, choose **Deploy from a branch**, then select **main** and **/ (root)**. Deployments from the repository root serve this app at `/the-nostalgic-room/the-listening-room/`.
 
 Visitors fetch public HTML, scripts, and media directly from GitHub Pages. The app runs entirely in the browser and has no login or session. GitHub account permissions govern repository updates and publishing.
+
+The track-specific loops may use MP4, WebM, or HLS. The larger clips are packaged into HLS segments without re-encoding so they can be served by GitHub Pages. The bundled hls.js library uses the Apache 2.0 license in `vendor/hls/LICENSE`.
 
 Three.js is distributed under the MIT license in `vendor/three/LICENSE`. The bundled DM Sans and Instrument Serif fonts use the SIL Open Font License. Their license files are in `assets/`.
