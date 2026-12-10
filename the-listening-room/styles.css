@@ -98,7 +98,7 @@ button, input, select { font: inherit; }
 .brand-mark .icon { width: 23px; height: 23px; }
 .brand-name { display: block; color: var(--muted); font-size: .71rem; font-weight: 650; }
 h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04; letter-spacing: -.045em; }
-.appearance-control, .mode-button {
+.appearance-control, .mode-button, .header-note {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -109,6 +109,7 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   color: var(--ink);
   font-size: .78rem;
 }
+.header-note { margin: 0 0 0 auto; padding: 5px 10px; }
 .appearance-control { position: relative; padding-inline: 10px; }
 .appearance-control .chevron { position: absolute; right: 8px; pointer-events: none; }
 .appearance-control select {
@@ -367,7 +368,14 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
 }
 @media (max-width: 620px) {
   .room { padding: 0 12px 20px; }
-  .header { min-height: 65px; gap: 7px; margin-bottom: 12px; }
+  .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 7px;
+    margin-bottom: 12px;
+    padding-block: 10px;
+  }
+  .header-note { grid-column: 1 / -1; justify-self: start; order: 1; min-height: 33px; margin: 0; }
   .brand { gap: 6px; }
   .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
   .brand-mark .icon { width: 18px; height: 18px; }
