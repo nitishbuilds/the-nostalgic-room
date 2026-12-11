@@ -8,10 +8,10 @@
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
   <script src="./appearance.js?v=20261210-appearance"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261211-video">
-  <script defer src="./room-config.js?v=after-dark-prague"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261211-about">
+  <script defer src="./room-config.js?v=20261211-playlist"></script>
   <script defer src="./room-screen.js?v=20261211-video"></script>
-  <script defer src="./app.js?v=20261211-video"></script>
+  <script defer src="./app.js?v=20261211-about"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -37,7 +37,7 @@
           <h1 id="room-title">The Listening Room</h1>
         </div>
       </div>
-      <p class="header-note">Made it cause i was getting f#cking bored</p>
+      <button id="about-open" class="button about-trigger" type="button" aria-haspopup="dialog" aria-controls="about-room">About this room</button>
       <div class="header-controls">
         <label class="appearance-control">
           <svg class="icon" aria-hidden="true"><use href="#i-appearance"/></svg>
@@ -68,9 +68,9 @@
               <span class="switch-label">Lights</span>
             </button>
             <div class="film-bar">
-              <div class="film-credit">
+              <div class="film-credit" hidden>
                 <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
-                <div><strong id="film-title">Suki Waterhouse</strong><span id="film-caption">Live at Omeara · 9 June 2022</span></div>
+                <div><strong id="film-title">Mary on a Cross</strong><span id="film-caption">Ghost</span></div>
               </div>
               <div id="film-controls" class="film-controls" hidden>
                 <button id="film-toggle" class="button icon-button" type="button" aria-label="Pause video" title="Pause video">
@@ -123,6 +123,17 @@
       </section>
     </div>
   </main>
+
+  <dialog id="about-room" class="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About this room</h2>
+    <ol>
+      <li>Made it because I was getting fucking bored. These are just random YouTube videos, and I was checking what Codex can really do. See what it did.</li>
+      <li>Built with HTML, CSS, and JavaScript. Three.js renders the 3D room, and hls.js handles video streaming. This is not my data engineering project.</li>
+    </ol>
+    <form method="dialog">
+      <button class="button about-close" type="submit" autofocus>Close</button>
+    </form>
+  </dialog>
 
   <noscript><p class="noscript">Enable JavaScript to play the room.</p></noscript>
 </body>

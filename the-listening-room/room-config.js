@@ -3,11 +3,12 @@
 // Set backgroundVideo inside a track to give that track its own muted loop.
 // Set compatibleVideo to a broadly supported MP4 if the original uses another codec.
 const compatibleLoops = './assets/loops/compatible/';
-const sukiConcertVideo = './assets/suki-waterhouse-omeara.mp4';
+const defaultVideo = './assets/loops/mary-on-a-cross/master.m3u8';
+const defaultCompatibleVideo = compatibleLoops + 'mary-on-a-cross.mp4';
 
 window.ROOM_CONFIG = {
-  backgroundVideo: sukiConcertVideo,
-  compatibleVideo: compatibleLoops + 'good-looking.mp4',
+  backgroundVideo: defaultVideo,
+  compatibleVideo: defaultCompatibleVideo,
   tracks: [
     {
       title: 'Skyfall',
@@ -41,27 +42,10 @@ window.ROOM_CONFIG = {
       title: 'Mary on a Cross',
       artist: 'Ghost',
       file: './assets/mary-on-a-cross.mp3',
-      backgroundVideo: './assets/loops/mary-on-a-cross/master.m3u8',
-      compatibleVideo: compatibleLoops + 'mary-on-a-cross.mp4',
+      backgroundVideo: defaultVideo,
+      compatibleVideo: defaultCompatibleVideo,
       position: -0.225,
       theme: { accent: '#d0b1ff' },
-    },
-    {
-      title: 'Good Looking',
-      artist: 'Suki Waterhouse',
-      file: './assets/good-looking.mp3',
-      backgroundVideo: sukiConcertVideo,
-      position: 0,
-      theme: { accent: '#bde5a0' },
-    },
-    {
-      title: 'After Dark',
-      artist: 'Mr.Kitty',
-      file: './assets/after-dark.mp3',
-      backgroundVideo: './assets/loops/after-dark-prague/master.m3u8',
-      compatibleVideo: compatibleLoops + 'after-dark-prague.mp4',
-      position: 0.45,
-      theme: { accent: '#f799e0' },
     },
     {
       title: 'Judas',

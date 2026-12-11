@@ -19,6 +19,8 @@ let focused = null;
 let lightsOff = false;
 let playRequest = 0;
 
+$('about-open').addEventListener('click', () => $('about-room').showModal());
+
 for (const track of tracks) {
   const button = document.createElement('button');
   button.type = 'button';

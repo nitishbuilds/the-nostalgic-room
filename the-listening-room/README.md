@@ -15,7 +15,7 @@ Serve the files over HTTP so the browser can load the media and 3D modules.
 - Select any song to play it. Use the Previous, Play/Pause, and Next controls to navigate the playlist.
 - Flip the **Lights** switch on the left wall to darken the room and enlarge the concert screen. The playlist stays available with the lights on or off.
 - Use the controls in the bottom right of the scene to pause the concert loop or enter fullscreen. With reduced motion enabled, the video starts paused until you choose a song or press Play video.
-- The bundled concert uses the original 1920 × 1080, 50 fps AV1 video stream. It was copied into a silent MP4 so the playlist can play independently. iPhones and iPads load compatible H.264 MP4 versions where needed. Other browsers use the original video first and try the compatible version if playback fails.
+- The video loops are muted so the playlist can play independently. iPhones and iPads load compatible H.264 MP4 versions where needed. Other browsers use the original video first and try the compatible version if playback fails.
 
 ## Update the room
 

@@ -98,7 +98,7 @@ button, input, select { font: inherit; }
 .brand-mark .icon { width: 23px; height: 23px; }
 .brand-name { display: block; color: var(--muted); font-size: .71rem; font-weight: 650; }
 h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04; letter-spacing: -.045em; }
-.appearance-control, .header-note {
+.appearance-control, .about-trigger, .about-close {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -109,7 +109,24 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   color: var(--ink);
   font-size: .78rem;
 }
-.header-note { margin: 0 0 0 auto; padding: 5px 10px; }
+.about-trigger { margin-inline-start: auto; padding: 5px 10px; }
+.about-trigger:hover, .about-close:hover { background: var(--hover); }
+
+.about-dialog {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: clamp(16px, 5vw, 24px);
+  border: 1px solid var(--line-strong);
+  border-radius: 13px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.about-dialog::backdrop { background: rgb(0 0 0 / .62); }
+.about-dialog h2 { margin: 0; font-size: 1.27rem; letter-spacing: -.02em; }
+.about-dialog ol { margin: 13px 0 17px; padding-inline-start: 1.5em; }
+.about-dialog li + li { margin-top: 8px; }
+.about-close { display: flex; margin-inline-start: auto; min-height: 44px; padding: 5px 14px; }
 .appearance-control { position: relative; padding-inline: 10px; }
 .appearance-control .chevron { position: absolute; right: 8px; pointer-events: none; }
 .appearance-control select {
@@ -343,7 +360,7 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
     margin-bottom: 12px;
     padding-block: 10px;
   }
-  .header-note { grid-column: 1 / -1; justify-self: start; order: 1; min-height: 33px; margin: 0; }
+  .about-trigger { grid-column: 1 / -1; justify-self: start; order: 1; min-height: 44px; margin: 0; }
   .brand { gap: 6px; }
   .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
   .brand-mark .icon { width: 18px; height: 18px; }
