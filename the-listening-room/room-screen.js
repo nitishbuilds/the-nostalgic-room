@@ -8,7 +8,6 @@ class RoomScreen {
     this.layers = new Map();
     this.wanted = new Map();
     this.active = null;
-    this.localSource = null;
     this.userPaused = null;
     this.container = root.querySelector('#room-screen');
     this.videoLayers = root.querySelector('#video-layers');
@@ -18,7 +17,13 @@ class RoomScreen {
     this.toggleIcon = root.querySelector('#film-toggle-icon');
     this.fullscreen = root.querySelector('#film-fullscreen');
     this.controls = root.querySelector('#film-controls');
-    this.fileInput = root.querySelector('#film-file');
+    this.retryButton = root.querySelector('#film-retry');
+    // Browsers on iOS share the device's media decoder, including in-app browsers.
+    this.preferCompatible = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    this.compatibleVideos = new Map([config, ...config.tracks]
+      .filter(item => item.backgroundVideo && item.compatibleVideo)
+      .map(item => [item.backgroundVideo, item.compatibleVideo]));
     this.credit = root.querySelector('.film-credit');
     this.creditTitle = root.querySelector('#film-title');
     this.creditCaption = root.querySelector('#film-caption');
@@ -31,13 +36,16 @@ class RoomScreen {
       this.syncPlayback();
     });
     this.fullscreen.addEventListener('click', () => this.openFullscreen());
-    this.fileInput.addEventListener('change', () => {
-      const file = this.fileInput.files[0];
-      if (!file) return;
-      const previousSource = this.localSource;
-      this.localSource = URL.createObjectURL(file);
-      this.setFocus(this.left, this.right, this.mix);
-      if (previousSource) URL.revokeObjectURL(previousSource);
+    this.retryButton.addEventListener('click', () => {
+      this.userPaused = false;
+      for (const source of this.wanted.keys()) {
+        const layer = this.layers.get(source);
+        if (!layer?.failed) continue;
+        this.removeLayer(source, layer);
+        this.load(source);
+      }
+      this.syncPlayback();
+      this.paint();
     });
     reducedMotion.addEventListener('change', () => this.syncPlayback());
   }
@@ -47,11 +55,8 @@ class RoomScreen {
   }
 
   setFocus(left, right, mix) {
-    this.left = left;
-    this.right = right;
-    this.mix = mix;
-    const leftSource = this.localSource || left.backgroundVideo || this.config.backgroundVideo || '';
-    const rightSource = this.localSource || right.backgroundVideo || this.config.backgroundVideo || '';
+    const leftSource = left.backgroundVideo || this.config.backgroundVideo || '';
+    const rightSource = right.backgroundVideo || this.config.backgroundVideo || '';
     const wanted = leftSource === rightSource || mix <= 0
       ? new Map([[leftSource, 1]])
       : new Map(mix >= 1 ? [[rightSource, 1]] : [[leftSource, 1 - mix], [rightSource, mix]]);
@@ -68,42 +73,55 @@ class RoomScreen {
 
   load(source) {
     const video = document.createElement('video');
-    const layer = { video, ready: false, failed: false };
+    const compatible = this.compatibleVideos.get(source);
+    const layer = { video, compatible, url: null, ready: false, failed: false };
     this.layers.set(source, layer);
     video.className = 'room-video';
     video.loop = video.muted = video.defaultMuted = video.playsInline = true;
     video.preload = 'auto';
     video.tabIndex = -1;
-    video.addEventListener('loadeddata', () => {
+    const ready = () => {
       layer.ready = true;
-      this.paint();
-    });
-    video.addEventListener('playing', () => {
-      layer.ready = true;
-      this.paint();
-    });
-    const fail = () => {
-      if (layer.failed || !video.isConnected) return;
-      layer.failed = true;
-      layer.ready = false;
-      layer.stream?.destroy();
-      layer.stream = null;
       this.paint();
     };
-    video.addEventListener('error', fail);
+    video.addEventListener('loadeddata', ready);
+    video.addEventListener('playing', ready);
+    video.addEventListener('error', () => {
+      if (video.error && layer.url) this.recover(layer, layer.url);
+    });
     this.videoLayers.append(video);
-    if (source.endsWith('.m3u8')) {
-      this.attachStream(source, layer, fail).catch(fail);
+    this.openSource(layer, (this.preferCompatible && compatible) || source);
+  }
+
+  openSource(layer, url) {
+    const { video } = layer;
+    layer.url = url;
+    if (url.endsWith('.m3u8')) {
+      const fail = () => this.recover(layer, url);
+      this.attachStream(url, layer, fail).catch(fail);
     } else {
-      video.src = source;
+      video.src = url;
       if (!this.paused) this.play(video);
     }
+  }
+
+  recover(layer, url) {
+    if (layer.failed || !layer.video.isConnected || layer.url !== url) return;
+    layer.ready = false;
+    const stream = layer.stream;
+    layer.stream = null;
+    const alternate = layer.compatible && layer.compatible !== url;
+    layer.url = null;
+    layer.failed = !alternate;
+    stream?.destroy();
+    if (alternate) this.openSource(layer, layer.compatible);
+    this.paint();
   }
 
   async attachStream(source, layer, fail) {
     const { video } = layer;
     const { default: Hls } = await import('./vendor/hls/hls.light.mjs');
-    if (!video.isConnected) return;
+    if (!video.isConnected || layer.url !== source) return;
     if (Hls.isSupported()) {
       const stream = new Hls({ enableWorker: false, maxBufferLength: 14, backBufferLength: 14 });
       layer.stream = stream;
@@ -120,6 +138,15 @@ class RoomScreen {
     if (!this.paused) this.play(video);
   }
 
+  removeLayer(source, layer) {
+    this.layers.delete(source);
+    layer.video.remove();
+    layer.video.pause();
+    layer.stream?.destroy();
+    layer.video.removeAttribute('src');
+    layer.video.load();
+  }
+
   paint() {
     const visible = [...this.wanted].filter(([source]) => this.layers.get(source)?.ready);
     const loading = [...this.wanted].some(([source]) => source && !this.layers.get(source)?.failed);
@@ -129,7 +156,7 @@ class RoomScreen {
 
     if (previousSource !== this.active) {
       const title = this.trackCredits.get(this.active);
-      this.credit.hidden = !this.active || this.active === this.localSource;
+      this.credit.hidden = !this.active;
       this.creditTitle.textContent = title ?? this.defaultCredit;
       this.creditCaption.hidden = Boolean(title);
     }
@@ -142,24 +169,21 @@ class RoomScreen {
     }]));
     for (const [source, layer] of this.layers) {
       if (!this.wanted.has(source) && !appearance.has(source)) {
-        this.layers.delete(source);
-        layer.video.pause();
-        layer.stream?.destroy();
-        layer.video.removeAttribute('src');
-        layer.video.load();
-        layer.video.remove();
+        this.removeLayer(source, layer);
       } else {
         layer.video.style.opacity = appearance.get(source)?.opacity ?? 0;
         layer.video.style.zIndex = appearance.get(source)?.order ?? 0;
       }
     }
 
-    this.placeholder.hidden = Boolean(this.active) || loading;
+    this.placeholder.hidden = Boolean(this.active);
+    const retryLabel = loading ? 'Play video' : 'Retry video';
+    if (this.retryButton.textContent !== retryLabel) this.retryButton.textContent = retryLabel;
     this.controls.hidden = !this.active;
     const video = this.layers.get(this.active)?.video;
     this.fullscreen.hidden = !video || (!this.container.requestFullscreen && !video.webkitEnterFullscreen);
     if (!loading && !this.active && [...this.wanted.keys()].some(Boolean)) {
-      this.setStatus('This browser could not play the concert video.');
+      this.setStatus('The video could not load. Tap Retry video to try again.');
     } else {
       this.setStatus('');
     }

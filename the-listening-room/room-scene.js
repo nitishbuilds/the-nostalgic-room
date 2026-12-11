@@ -326,15 +326,15 @@ export function createRoomScene(stage, canvas, screen) {
   const setLighting = buildRoom(scene);
 
   const camera = new THREE.PerspectiveCamera(34, 1, .08, 59);
-  let look = 0;
   let lightsOn = true;
   let width = 0;
   let height = 0;
 
+  camera.position.set(-1.16, 2.88, SCREEN.z + DISTANCE);
+  camera.lookAt(0, 2.62, SCREEN.z);
+
   function draw() {
     if (!width || !height) return;
-    camera.position.set(-1.16 + look * 1.48, 2.88, SCREEN.z + DISTANCE);
-    camera.lookAt(look * .67, 2.62, SCREEN.z);
     renderer.render(scene, camera);
     projectScreen(camera, screen, width, height, lightsOn ? 1 : 1.13);
   }
@@ -364,11 +364,6 @@ export function createRoomScene(stage, canvas, screen) {
   });
 
   return {
-    setLook(value) {
-      if (look === value) return;
-      look = value;
-      if (!canvas.hidden) draw();
-    },
     setLights(lit) {
       if (lightsOn === lit) return;
       lightsOn = lit;

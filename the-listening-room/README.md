@@ -1,27 +1,26 @@
 # The Listening Room
 
-A static listening room on GitHub Pages. Look around a 3D screening room to bring a song into focus. A silent concert video loops on the screen while the playlist crossfades independently.
+A static listening room on GitHub Pages. Pick a song to play it alongside its own silent video loop in a 3D screening room.
 
 ## Run locally
 
 1. Open a terminal at the repository root.
 2. Run `python3 -m http.server 3000`. On Windows, use `py -m http.server 3000`.
-3. Open [the Listening Room](http://localhost:3000/the-listening-room/) and press the audio Play button.
+3. Open [the Listening Room](http://localhost:3000/the-listening-room/) and choose a song or press Play.
 
-Serve the files over HTTP so the browser can fetch the audio and load the 3D modules. Mobile browsers may require HTTPS for motion controls.
+Serve the files over HTTP so the browser can load the media and 3D modules.
 
-## Explore the room
+## Play a song
 
-- Move the pointer, drag or swipe the room, use the left and right arrow keys, or choose a track below the player.
-- Open the mode menu and choose **Phone** to enable motion controls when supported. Tap **Recenter** to reset the viewing direction.
+- Select any song to play it. Use the Previous, Play/Pause, and Next controls to navigate the playlist.
 - Flip the **Lights** switch on the left wall to darken the room and enlarge the concert screen. The playlist stays available with the lights on or off.
-- Use the controls in the bottom right of the scene to pause the concert loop or enter fullscreen. With reduced motion enabled, the concert starts paused and track changes skip the animated camera movement.
-- The bundled concert uses the original 1920 × 1080, 50 fps AV1 video stream. It was copied into a silent MP4 so the playlist can play independently. Browser playback requires AV1 support. The screen can open a local video if the bundled clip fails to load.
+- Use the controls in the bottom right of the scene to pause the concert loop or enter fullscreen. With reduced motion enabled, the video starts paused until you choose a song or press Play video.
+- The bundled concert uses the original 1920 × 1080, 50 fps AV1 video stream. It was copied into a silent MP4 so the playlist can play independently. iPhones and iPads load compatible H.264 MP4 versions where needed. Other browsers use the original video first and try the compatible version if playback fails.
 
 ## Update the room
 
 1. Add audio and video files to `the-listening-room/assets/`.
-2. Edit `the-listening-room/room-config.js`. Set `backgroundVideo` to the default concert loop. Each track needs a `title`, `file`, and `position`. Add `artist` for a credit, `backgroundVideo` for a track-specific silent loop, or `theme.accent` for the UI outlines. Set `videoTitle` if the clip needs a different label from the track title.
+2. Edit `the-listening-room/room-config.js`. Set `backgroundVideo` to the default concert loop. Each track needs a `title`, `file`, and `position`. Add `artist` for a credit, `backgroundVideo` for a track-specific silent loop, or `theme.accent` for the UI outlines. Set `compatibleVideo` for a compatible H.264 fallback. Set `videoTitle` if the clip needs a different label from the track title.
 3. Keep tracks in left-to-right order with distinct positions between -1 and 1. Positions near 0 are closest to the center.
 4. Use relative paths such as `./assets/my-track.mp3` and match filename capitalization. Update the version in the configuration script URL in `index.html` when you change it.
 

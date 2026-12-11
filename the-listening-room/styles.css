@@ -57,7 +57,7 @@ button, input, select { font: inherit; }
   -webkit-tap-highlight-color: transparent;
 }
 .button:disabled { opacity: .38; cursor: default; }
-.button:focus-visible, .volume:focus-visible, .file-button:focus-within, select:focus-visible {
+.button:focus-visible, .volume:focus-visible, select:focus-visible {
   outline: 2px solid var(--accent-edge);
   outline-offset: 2px;
 }
@@ -98,7 +98,7 @@ button, input, select { font: inherit; }
 .brand-mark .icon { width: 23px; height: 23px; }
 .brand-name { display: block; color: var(--muted); font-size: .71rem; font-weight: 650; }
 h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04; letter-spacing: -.045em; }
-.appearance-control, .mode-button, .header-note {
+.appearance-control, .header-note {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -123,9 +123,8 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   color: inherit;
   cursor: pointer;
 }
-.appearance-control .icon, .mode-button .icon { width: 17px; height: 17px; }
-.appearance-control .chevron, .mode-button .chevron { width: 12px; height: 12px; color: var(--muted); }
-.mode-button { min-width: 72px; padding-inline: 10px; }
+.appearance-control .icon { width: 17px; height: 17px; }
+.appearance-control .chevron { width: 12px; height: 12px; color: var(--muted); }
 
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 27%, 381px); align-items: start; gap: 18px; }
 .screening { min-width: 0; }
@@ -144,11 +143,8 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   aspect-ratio: 2.05;
   min-height: 330px;
   max-height: 635px;
-  touch-action: pan-y;
-  cursor: grab;
   background: radial-gradient(ellipse at 43% 28%, #464037, #252321 55%, #171715);
 }
-.room[data-dragging] .stage { cursor: grabbing; }
 #room-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .room-screen {
   position: absolute;
@@ -175,7 +171,7 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   background: radial-gradient(ellipse at 52% 42%, #242421, #121211 70%);
 }
 .film-placeholder > .icon { color: #c1c0c4; width: 24px; height: 24px; }
-.file-button {
+.video-retry {
   position: relative;
   min-height: 38px;
   padding: 5px 12px;
@@ -184,8 +180,6 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   color: #f3f2f4;
   font-size: .78rem;
 }
-.file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.file-button input::file-selector-button { cursor: pointer; }
 .film-bar {
   position: absolute;
   z-index: 1;
@@ -216,21 +210,14 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
 .film-controls { display: flex; align-items: center; padding: 2px; pointer-events: auto; }
 .film-controls .icon-button { width: 36px; height: 36px; }
 .film-controls .icon { width: 16px; height: 16px; }
-.film-controls .button:hover:not(:disabled), .wall-switch:hover:not(:disabled), .file-button:hover { border-color: #a5a4aa; }
+.film-controls .button:hover:not(:disabled), .wall-switch:hover:not(:disabled), .video-retry:hover { border-color: #a5a4aa; }
 .viewing-controls {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 10px 3px 13px;
+  margin: 0;
+  padding: 9px 13px;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: .76rem;
 }
-.viewing-controls p { margin: 0; }
-.recenter { gap: 6px; flex: none; padding: 4px 7px; border-radius: 7px; min-height: 33px; color: var(--ink); }
-.recenter .icon { width: 16px; height: 16px; }
 
 .listening { margin-top: 13px; }
 .player {
@@ -305,23 +292,6 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
 .track-video { flex: none; color: var(--muted); }
 .track-video .icon { display: block; width: 16px; height: 16px; }
 
-.mode-dialog {
-  width: min(420px, calc(100% - 28px));
-  padding: 22px;
-  border: 1px solid var(--line-strong);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-}
-.mode-dialog::backdrop { background: rgb(10 10 14 / .47); }
-.mode-dialog h2 { margin: 0 35px 14px 0; font-size: 1.45rem; letter-spacing: -.025em; }
-.dialog-close { position: absolute; top: 10px; right: 10px; }
-.mode-options { display: grid; gap: 7px; }
-.mode-option { min-height: 57px; justify-content: start; gap: 11px; padding: 8px 11px; border-color: var(--line); border-radius: 9px; text-align: left; }
-.mode-option[aria-pressed="true"] { border-color: var(--accent-edge); background: var(--track-selected); }
-.mode-option strong, .mode-option small { display: block; }
-.mode-option small { color: var(--muted); }
 .noscript { padding: 0 22px; }
 
 .room-screen:fullscreen {
@@ -357,9 +327,7 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
 .switch-label { color: #f3f2f4; font-size: .64rem; font-weight: 650; text-shadow: 0 1px 4px #000, 0 2px 7px #000; }
 .wall-switch[aria-checked="false"] .switch-rocker { background: linear-gradient(#514f55 0 57%, #a2a0a6 58% 100%); box-shadow: 0 -1px 2px #0009; }
 .room[data-lights-off] .stage { background: #08090b; cursor: default; }
-.room[data-lights-off] .film-credit,
-.room[data-lights-off] #movement-hint,
-.room[data-lights-off] .recenter { visibility: hidden; }
+.room[data-lights-off] .film-credit { visibility: hidden; }
 .room[data-lights-off] .room-screen:not([data-projected]) { width: min(86%, 746px); }
 
 @media (max-width: 900px) {
@@ -382,12 +350,10 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   h1 { font-size: 1.18rem; }
   .brand-name { font-size: .64rem; }
   .header-controls { gap: 4px; }
-  .appearance-control, .mode-button { min-height: 33px; padding-inline: 6px; gap: 4px; }
   .appearance-control select { min-height: 31px; }
+  .appearance-control { min-height: 33px; padding-inline: 6px; gap: 4px; }
   .appearance-control .chevron { right: 5px; }
-  .appearance-control .icon:not(.chevron), .mode-button .chevron { display: none; }
-  .mode-button { min-width: 45px; }
-  .mode-button .icon { width: 14px; height: 14px; }
+  .appearance-control .icon:not(.chevron) { display: none; }
   .stage { height: clamp(250px, 44svh, 380px); min-height: 0; }
   .wall-switch { top: 7px; left: 5px; }
   .viewing-controls { padding-inline: 7px; }
@@ -396,8 +362,8 @@ h1 { margin: 1px 0 0; font-size: clamp(1.24rem, 2vw, 1.65rem); line-height: 1.04
   .player-mark { width: 34px; height: 34px; }
   .player-mark .icon { width: 18px; height: 18px; }
   .transport { gap: 0; }
-  .transport .icon-button { width: 31px; }
-  .play-button { width: 38px; height: 38px; }
+  .transport .icon-button { width: 40px; height: 44px; }
+  .play-button { width: 44px; height: 44px; }
   .volume-controls { grid-column: 1 / -1; padding-top: 3px; border-top: 1px solid var(--line); }
   .volume-controls .icon-button { width: 32px; height: 32px; }
   .volume { width: 96px; }

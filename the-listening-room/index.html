@@ -4,27 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111113">
-  <meta name="description" content="An immersive listening room. Look around to bring a different song into focus.">
+  <meta name="description" content="An immersive listening room with a video for every song.">
   <title>The Listening Room</title>
   <link rel="icon" href="./assets/room-icon.png">
   <script src="./appearance.js?v=20261210-appearance"></script>
-  <link rel="stylesheet" href="./styles.css?v=20261210-note">
-  <script defer src="./room-config.js?v=20261210-video-playlist"></script>
-  <script defer src="./audio.js?v=20261210-2"></script>
-  <script defer src="./room-screen.js?v=20261210-video-playlist"></script>
-  <script defer src="./app.js?v=20261210-appearance"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261211-video">
+  <script defer src="./room-config.js?v=20261211-video"></script>
+  <script defer src="./room-screen.js?v=20261211-video"></script>
+  <script defer src="./app.js?v=20261211-video"></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h3m3-4v8m3-12v16m3-13v10m3-7v4h3"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.75" width="11" height="18.5" rx="2.2"/><path d="M11 17.8h2"/></symbol>
-    <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M12 16.5v3.75m-4 0h8"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 4.75 20 12 8 19.25Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.8"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11-1a5.5 5.5 0 0 1 0 8m2.8-10.5a9 9 0 0 1 0 13"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3.5 9h4l4-3.5v13l-4-3.5h-4zm11.5.5 5 5m0-5-5 5"/></symbol>
-    <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M12 2.5v3m0 13v3m-9.5-9.5h3m13 0h3"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-previous" viewBox="0 0 24 24"><path d="M5 5v14m13-13L8 12l10 6z"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M19 5v14M6 6l10 6-10 6z"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -53,11 +48,6 @@
           </select>
           <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
         </label>
-        <button id="mode-button" class="button mode-button" type="button" aria-haspopup="dialog" aria-label="Change exploration mode, currently PC">
-          <svg class="icon" aria-hidden="true"><use id="mode-icon" href="#i-pc"/></svg>
-          <span id="mode-label">PC</span>
-          <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
-        </button>
       </div>
     </header>
 
@@ -70,10 +60,7 @@
               <div id="video-layers" class="video-layers" aria-hidden="true"></div>
               <div id="film-placeholder" class="film-placeholder">
                 <svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>
-                <label class="button file-button">
-                  <input id="film-file" type="file" accept="video/*">
-                  <span>Open concert video</span>
-                </label>
+                <button id="film-retry" class="button video-retry" type="button">Play video</button>
               </div>
             </div>
             <button id="room-lights" class="button wall-switch" type="button" role="switch" aria-checked="true" aria-label="Room lights" title="Turn room lights off">
@@ -95,21 +82,16 @@
               </div>
             </div>
           </div>
-          <div class="viewing-controls">
-            <p id="movement-hint">Move your mouse, drag, or use the arrow keys</p>
-            <p id="film-status" role="status" hidden></p>
-            <button id="recenter" class="button recenter" type="button">
-              <svg class="icon" aria-hidden="true"><use href="#i-center"/></svg><span>Recenter</span>
-            </button>
-          </div>
+          <p id="film-status" class="viewing-controls" role="status" hidden></p>
         </section>
 
         <section class="listening" aria-label="Listening controls">
+          <audio id="playlist-audio" preload="metadata"></audio>
           <div class="player">
             <div class="now-playing">
               <div class="player-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></div>
               <div class="now-playing-text">
-                <span class="player-label">In focus</span>
+                <span class="player-label">Selected track</span>
                 <span id="now-title" class="now-title" aria-live="polite"></span>
                 <span id="now-artist" class="now-artist"></span>
               </div>
@@ -142,23 +124,6 @@
     </div>
   </main>
 
-  <dialog id="mode-dialog" class="mode-dialog" aria-labelledby="mode-heading">
-    <button id="close-mode" class="button icon-button dialog-close" type="button" aria-label="Close mode chooser">
-      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
-    </button>
-    <h2 id="mode-heading">Explore the room</h2>
-    <div class="mode-options">
-      <button class="button mode-option" type="button" data-mode="pc">
-        <svg class="icon" aria-hidden="true"><use href="#i-pc"/></svg>
-        <span><strong>PC</strong><small>Move your mouse or drag</small></span>
-      </button>
-      <button class="button mode-option" type="button" data-mode="phone">
-        <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
-        <span><strong>Phone</strong><small>Tilt or swipe</small></span>
-      </button>
-    </div>
-  </dialog>
-
-  <noscript><p class="noscript">Enable JavaScript to explore and play the room.</p></noscript>
+  <noscript><p class="noscript">Enable JavaScript to play the room.</p></noscript>
 </body>
 </html>
