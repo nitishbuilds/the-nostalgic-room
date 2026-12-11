@@ -11,7 +11,7 @@ window.ROOM_CONFIG = {
   tracks: [
     {
       title: 'Skyfall',
-      artist: 'Adele · Edit audio',
+      artist: 'Adele',
       file: './assets/skyfall.mp3',
       backgroundVideo: './assets/loops/skyfall.webm',
       compatibleVideo: compatibleLoops + 'skyfall.mp4',
@@ -20,7 +20,7 @@ window.ROOM_CONFIG = {
     },
     {
       title: 'Set Fire to the Rain × Another Love',
-      artist: 'Sped-up mashup',
+      artist: 'Adele & Tom Odell',
       file: './assets/set-fire-to-the-rain-x-another-love.mp3',
       backgroundVideo: './assets/loops/another-love/master.m3u8',
       compatibleVideo: compatibleLoops + 'another-love.mp4',
@@ -30,7 +30,7 @@ window.ROOM_CONFIG = {
     },
     {
       title: 'Forever Young',
-      artist: 'Alphaville · TikTok version',
+      artist: 'Alphaville',
       file: './assets/forever-young.mp3',
       backgroundVideo: './assets/loops/forever-young/master.m3u8',
       compatibleVideo: compatibleLoops + 'forever-young.mp4',
@@ -39,7 +39,7 @@ window.ROOM_CONFIG = {
     },
     {
       title: 'Mary on a Cross',
-      artist: 'Ghost · TikTok version',
+      artist: 'Ghost',
       file: './assets/mary-on-a-cross.mp3',
       backgroundVideo: './assets/loops/mary-on-a-cross/master.m3u8',
       compatibleVideo: compatibleLoops + 'mary-on-a-cross.mp4',
@@ -48,7 +48,7 @@ window.ROOM_CONFIG = {
     },
     {
       title: 'Good Looking',
-      artist: 'Suki Waterhouse · Ramon Dino edit',
+      artist: 'Suki Waterhouse',
       file: './assets/good-looking.mp3',
       backgroundVideo: sukiConcertVideo,
       position: 0,
@@ -56,15 +56,16 @@ window.ROOM_CONFIG = {
     },
     {
       title: 'After Dark',
-      artist: 'Chris Bumstead edit',
+      artist: 'Mr.Kitty',
       file: './assets/after-dark.mp3',
-      backgroundVideo: './assets/loops/after-dark.mp4',
+      backgroundVideo: './assets/loops/after-dark-prague/master.m3u8',
+      compatibleVideo: compatibleLoops + 'after-dark-prague.mp4',
       position: 0.45,
       theme: { accent: '#f799e0' },
     },
     {
       title: 'Judas',
-      artist: 'Gojo vs. Sukuna edit',
+      artist: 'Lady Gaga',
       file: './assets/judas.mp3',
       backgroundVideo: './assets/loops/judas.mp4',
       compatibleVideo: compatibleLoops + 'judas.mp4',
