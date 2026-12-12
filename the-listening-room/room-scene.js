@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three/three.module.min.js';
+import { createReceiver } from './receiver.js?v=20261212-receiver';
 import { createSpeakerEffects } from './speakers.js?v=20261212-edge-glow';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 
@@ -383,7 +384,7 @@ function projectScreen(camera, element, width, height, scale) {
   element.dataset.projected = '';
 }
 
-export function createRoomScene(stage, canvas, screen) {
+export function createRoomScene(stage, canvas, screen, audio) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
@@ -400,7 +401,9 @@ export function createRoomScene(stage, canvas, screen) {
   tvGlow.position.set(SCREEN.x, SCREEN.y, SCREEN.z);
   const drawerGlow = borderGlow(7.79, .56, .029);
   drawerGlow.position.set(0, .44, -2.35);
-  scene.add(tvGlow, drawerGlow);
+  const receiver = createReceiver(audio);
+  receiver.panel.position.copy(drawerGlow.position);
+  scene.add(tvGlow, drawerGlow, receiver.panel);
 
   // Keep the static room in a separate bitmap. Only redraw the moving parts
   // during playback, sharing the same camera, lights and shadow map.
@@ -435,6 +438,7 @@ export function createRoomScene(stage, canvas, screen) {
     projectScreen(camera, screen, width, height, lightsOn ? 1 : 1.13);
   }
 
+  let title = '';
   let playing = false;
   let analyser = null;
   let frame = 0;
@@ -446,7 +450,9 @@ export function createRoomScene(stage, canvas, screen) {
     const elapsed = time - lastDraw;
     if (canvas.hidden || elapsed < 1000 / 40) return;
     lastDraw = time;
-    if (analyser) effects.update(analyser, Math.min(elapsed / 1000, .1), reducedMotion.matches);
+    const dt = Math.min(elapsed / 1000, .1);
+    if (analyser) effects.update(analyser, dt, reducedMotion.matches);
+    receiver.update(title, playing, analyser, dt, reducedMotion.matches);
     const lap = reducedMotion.matches ? .32 : time / 7200;
     tvGlow.material.uniforms.phase.value = lap % 1;
     drawerGlow.material.uniforms.phase.value = (lap + .36) % 1;
@@ -478,16 +484,19 @@ export function createRoomScene(stage, canvas, screen) {
   });
 
   return {
-    setPlayback(active, tap) {
+    setPlayback(active, tap, trackTitle) {
+      const changed = title !== trackTitle;
+      title = trackTitle;
       if (analyser && !tap) effects.reset();
       analyser = tap;
-      if (playing === active) return;
+      if (playing === active && (playing || !changed || lightsOn)) return;
       playing = active;
       tvGlow.visible = drawerGlow.visible = playing;
       if (playing) {
         frame = requestAnimationFrame(animate);
       } else {
         cancelAnimationFrame(frame);
+        receiver.update(title, playing, analyser, 0, reducedMotion.matches);
         if (!canvas.hidden && width && height) renderer.render(scene, camera);
       }
     },
@@ -495,6 +504,8 @@ export function createRoomScene(stage, canvas, screen) {
       if (lightsOn === lit) return;
       lightsOn = lit;
       setLighting(lit);
+      receiver.panel.visible = !lit;
+      receiver.update(title, playing, analyser, 0, reducedMotion.matches);
       tvGlow.scale.setScalar(lit ? 1 : 1.13);
       if (!canvas.hidden) draw();
     },
