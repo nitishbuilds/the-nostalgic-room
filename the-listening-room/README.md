@@ -12,10 +12,10 @@ Serve the files over HTTP so the browser can load the media and 3D modules.
 
 ## Play a song
 
-- Select any song to play it. Use the Previous, Play/Pause, and Next controls to navigate the playlist.
+- Press Play or select a song to start the audio and video together once both have buffered. Use Previous and Next to switch tracks.
 - Flip the **Lights** switch on the left wall to darken the room and enlarge the concert screen. The playlist stays available with the lights on or off.
-- Use the controls in the bottom right of the scene to pause the concert loop or enter fullscreen. With reduced motion enabled, the video starts paused until you choose a song or press Play video.
-- The video loops are muted so the playlist can play independently. iPhones and iPads load compatible H.264 MP4 versions where needed. Other browsers use the original video first and try the compatible version if playback fails.
+- Use the controls in the bottom right of the scene to pause playback or enter fullscreen. The page opens with both audio and video paused.
+- The video loops are muted, and the playlist supplies the audio. iPhones and iPads load compatible H.264 MP4 versions where needed. Other browsers use the original video first and try the compatible version if playback fails.
 
 ## Update the room
 

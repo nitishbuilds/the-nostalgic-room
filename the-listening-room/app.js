@@ -2,14 +2,13 @@
 
 const $ = id => document.getElementById(id);
 const config = window.ROOM_CONFIG;
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const room = $('room');
 const stage = $('stage');
 const lightSwitch = $('room-lights');
 const trackList = $('tracks');
 const tracks = config.tracks;
 const audio = $('playlist-audio');
-const screenVideo = new RoomScreen(room, config, reduceMotion);
+const screenVideo = new RoomScreen(room, config, mediaChanged);
 const home = tracks.reduce((best, track) =>
   Math.abs(track.position) < Math.abs(best.position) ? track : best
 );
@@ -17,6 +16,8 @@ const home = tracks.reduce((best, track) =>
 let scene = null;
 let focused = null;
 let lightsOff = false;
+let wantsPlayback = false;
+let playingPair = false;
 let playRequest = 0;
 
 $('about-open').addEventListener('click', () => $('about-room').showModal());
@@ -43,19 +44,16 @@ for (const track of tracks) {
     badge.innerHTML = '<svg class="icon"><use href="#i-film"/></svg>';
     button.append(badge);
   }
-  button.addEventListener('click', () => {
-    selectTrack(track);
-    playAudio();
-    screenVideo.startPlayback();
-  });
+  button.addEventListener('click', () => playTrack(track));
   track.button = button;
   trackList.append(button);
 }
 
 function selectTrack(track) {
   if (focused === track) return;
+  wantsPlayback = false;
+  pauseMedia();
   focused = track;
-  ++playRequest;
   audio.src = track.file;
   setRoomStatus('');
   for (const entry of tracks) entry.button.setAttribute('aria-pressed', String(entry === track));
@@ -65,7 +63,7 @@ function selectTrack(track) {
   $('now-title').textContent = track.title;
   $('now-artist').textContent = track.artist ?? '';
   document.documentElement.style.setProperty('--accent', track.theme?.accent ?? config.theme?.accent ?? '#d3c2a2');
-  screenVideo.setFocus(track, track, 0);
+  screenVideo.setTrack(track);
   keepTrackVisible(track.button);
   paintTransport();
 }
@@ -77,58 +75,113 @@ function keepTrackVisible(button) {
   else if (bounds.bottom > listBounds.bottom) trackList.scrollTop += bounds.bottom - listBounds.bottom + 3;
 }
 
-function stepTrack(direction, shouldPlay = !audio.paused) {
+function playTrack(track) {
+  selectTrack(track);
+  startPlayback();
+}
+
+function stepTrack(direction) {
   const next = tracks[tracks.indexOf(focused) + direction];
-  if (!next) return;
-  selectTrack(next);
-  if (shouldPlay) playAudio();
-  screenVideo.startPlayback();
+  if (next) playTrack(next);
 }
 
 $('previous').addEventListener('click', () => stepTrack(-1));
 $('next').addEventListener('click', () => stepTrack(1));
 
 function paintTransport() {
-  const playing = !audio.paused && !audio.ended;
-  const label = playing ? 'Pause' : 'Play';
+  const label = wantsPlayback ? 'Pause' : 'Play';
   $('play').setAttribute('aria-label', label);
   $('play').title = label;
-  $('play-icon').setAttribute('href', playing ? '#i-pause' : '#i-play');
-  room.toggleAttribute('data-playing', playing && audio.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA);
+  $('play-icon').setAttribute('href', wantsPlayback ? '#i-pause' : '#i-play');
+  screenVideo.paintTransport(wantsPlayback);
+  room.toggleAttribute('data-playing', playingPair && !audio.paused && !screenVideo.video.paused);
 }
 
-function playAudio() {
-  const request = ++playRequest;
-  setRoomStatus('');
-  audio.play().catch(error => {
-    if (request !== playRequest || error.name === 'AbortError') return;
-    setRoomStatus('Could not play “' + focused.title + '”. Tap Play to try again.');
-    paintTransport();
-  });
+function pauseMedia() {
+  ++playRequest;
+  playingPair = false;
+  audio.pause();
+  screenVideo.video?.pause();
+}
+
+function mediaReady(media) {
+  return media && !media.seeking && media.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+}
+
+function updatePlayback() {
+  const video = screenVideo.video;
+  if (audio.error || screenVideo.failed) {
+    wantsPlayback = false;
+    setRoomStatus(audio.error
+      ? 'Could not load the audio. Tap Play to retry.'
+      : 'Could not load the video. Tap Play to retry.');
+  }
+  if (!wantsPlayback) {
+    pauseMedia();
+  } else if (!mediaReady(audio) || !mediaReady(video)) {
+    pauseMedia();
+    setRoomStatus('Loading audio and video…');
+  } else if (!playingPair) {
+    const request = ++playRequest;
+    playingPair = true;
+    setRoomStatus('');
+    Promise.all([audio.play(), video.play()]).catch(() => {
+      if (request !== playRequest) return;
+      wantsPlayback = false;
+      pauseMedia();
+      paintTransport();
+      setRoomStatus('Could not start playback. Tap Play to try again.');
+    });
+  }
   paintTransport();
 }
 
-$('play').addEventListener('click', () => {
-  if (audio.paused || audio.ended) {
-    if (audio.error) audio.load();
-    screenVideo.syncPlayback();
-    playAudio();
-  } else {
-    ++playRequest;
-    audio.pause();
-    paintTransport();
+function mediaChanged(event) {
+  // Native media controls can also be used in fullscreen.
+  if (event?.type === 'pause' && playingPair && event.target.paused && !audio.ended) {
+    wantsPlayback = false;
+  } else if (event?.type === 'play' && !event.target.paused && !audio.ended) {
+    wantsPlayback = true;
   }
-});
-for (const event of ['play', 'playing', 'pause', 'waiting', 'emptied']) {
-  audio.addEventListener(event, paintTransport);
+  updatePlayback();
+}
+
+function startPlayback() {
+  if (audio.ended) {
+    audio.currentTime = 0;
+    if (screenVideo.video?.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      screenVideo.video.currentTime = 0;
+    }
+  }
+  if (audio.error) audio.load();
+  screenVideo.retry();
+  wantsPlayback = true;
+  updatePlayback();
+}
+
+function togglePlayback() {
+  if (wantsPlayback) {
+    wantsPlayback = false;
+    setRoomStatus('');
+    updatePlayback();
+  } else {
+    startPlayback();
+  }
+}
+
+$('play').addEventListener('click', togglePlayback);
+$('film-toggle').addEventListener('click', togglePlayback);
+$('film-retry').addEventListener('click', togglePlayback);
+for (const event of ['canplay', 'seeked', 'play', 'playing', 'pause', 'waiting', 'error']) {
+  audio.addEventListener(event, mediaChanged);
 }
 audio.addEventListener('ended', () => {
-  paintTransport();
-  stepTrack(1, true);
-});
-audio.addEventListener('error', () => {
-  if (audio.error) setRoomStatus('Could not load “' + focused.title + '”. Tap Play to try again.');
-  paintTransport();
+  if (wantsPlayback && focused !== tracks.at(-1)) {
+    stepTrack(1);
+  } else {
+    wantsPlayback = false;
+    updatePlayback();
+  }
 });
 
 lightSwitch.addEventListener('click', () => {
@@ -137,7 +190,6 @@ lightSwitch.addEventListener('click', () => {
   lightSwitch.setAttribute('aria-checked', String(!lightsOff));
   lightSwitch.title = lightsOff ? 'Turn room lights on' : 'Turn room lights off';
   scene?.setLights(!lightsOff);
-  if (lightsOff) screenVideo.startPlayback();
 });
 
 function applyVolume() {
@@ -163,7 +215,7 @@ $('volume').addEventListener('input', applyVolume);
 
 function setRoomStatus(message) {
   const status = $('room-status');
-  status.textContent = message;
+  if (status.textContent !== message) status.textContent = message;
   status.hidden = !message;
 }
 
