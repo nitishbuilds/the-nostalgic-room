@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three/three.module.min.js';
-import { createSpeakerEffects } from './speakers.js?v=20261212-four-colors';
+import { createSpeakerEffects } from './speakers.js?v=20261212-edge-glow';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 
 const SCREEN = { x: 0, y: 3.21, z: -3.47, width: 7.8, height: 4.3875 };
@@ -47,6 +47,75 @@ function gradientTexture(stops) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+// Place the light in the same perspective plane as the frame it follows.
+function borderGlow(width, height, thickness) {
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      halfSize: { value: new THREE.Vector2(width / 2, height / 2) },
+      thickness: { value: thickness },
+      phase: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 point;
+      void main() {
+        point = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 point;
+      uniform vec2 halfSize;
+      uniform float thickness;
+      uniform float phase;
+
+      void main() {
+        vec2 edge = abs(point) - halfSize;
+        float radius = thickness * 1.7;
+        vec2 corner = edge + radius;
+        float distanceToEdge = abs(length(max(corner, 0.0)) +
+          min(max(corner.x, corner.y), 0.0) - radius);
+        float pixelWidth = fwidth(distanceToEdge);
+        if (distanceToEdge > thickness * 8.0) discard;
+
+        // Clockwise distance from the top left, including both short sides.
+        vec2 size = 2.0 * halfSize;
+        vec2 local = clamp(point + halfSize, vec2(0.0), size);
+        float along;
+        if (edge.y >= edge.x) {
+          along = point.y > 0.0 ? local.x : 2.0 * size.x + size.y - local.x;
+        } else {
+          along = point.x > 0.0 ? size.x + size.y - local.y : 2.0 * size.x + size.y + local.y;
+        }
+        float trail = fract(phase - along / (2.0 * (size.x + size.y)));
+        float head = min(trail, 1.0 - trail);
+        float shine = exp(-head * head * 850.0);
+        vec3 rose = vec3(1.0, .22, .49);
+        vec3 tint = mix(rose, vec3(.98, .55, .92), smoothstep(.01, .15, trail));
+        tint = mix(tint, vec3(.58, .32, 1.0), smoothstep(.15, .35, trail));
+        tint = mix(tint, vec3(.18, .53, 1.0), smoothstep(.35, .54, trail));
+        tint = mix(tint, vec3(.26, .91, 1.0), smoothstep(.54, .71, trail));
+        tint = mix(tint, vec3(1.0, .65, .43), smoothstep(.71, .89, trail));
+        tint = mix(tint, rose, smoothstep(.89, 1.0, trail));
+
+        float d = distanceToEdge / max(thickness, pixelWidth * .8);
+        float core = exp(-d * d * 2.4);
+        float halo = exp(-d * .56);
+        float tail = (1.0 - smoothstep(.0, .52, trail)) * smoothstep(.0, .04, trail);
+        float intensity = .42 + .52 * tail + .85 * shine;
+        vec3 color = mix(tint, vec3(1.0), core * (.23 + .74 * shine));
+        gl_FragColor = vec4(color, min(1.0, intensity * (core + .74 * halo)));
+      }
+    `,
+  });
+  const padding = thickness * 16;
+  const border = new THREE.Mesh(new THREE.PlaneGeometry(width + padding, height + padding), material);
+  border.layers.set(1);
+  border.visible = false;
+  return border;
 }
 
 function buildRoom(scene) {
@@ -147,7 +216,7 @@ function buildRoom(scene) {
   const tonearm = box(scene, chrome, 2.82, .96, -2.848, .022, .025, .31, .008);
   tonearm.rotation.y = -.36;
 
-  const effects = createSpeakerEffects(scene);
+  const effects = createSpeakerEffects();
   function speaker(x, z, angle) {
     const unit = group(x, 0, z, angle);
     box(unit, black, 0, .062, 0, .95, .12, .79, .035);
@@ -327,8 +396,13 @@ export function createRoomScene(stage, canvas, screen) {
   const background = new THREE.Color('#292620');
   scene.fog = new THREE.Fog('#292620', 22, 43);
   const { setLighting, effects } = buildRoom(scene);
+  const tvGlow = borderGlow(SCREEN.width + .12, SCREEN.height + .12, .045);
+  tvGlow.position.set(SCREEN.x, SCREEN.y, SCREEN.z);
+  const drawerGlow = borderGlow(7.79, .56, .029);
+  drawerGlow.position.set(0, .44, -2.35);
+  scene.add(tvGlow, drawerGlow);
 
-  // Keep the static room in a separate bitmap. Only redraw the speaker layer
+  // Keep the static room in a separate bitmap. Only redraw the moving parts
   // during playback, sharing the same camera, lights and shadow map.
   const backdrop = document.createElement('canvas');
   backdrop.className = 'room-backdrop';
@@ -361,6 +435,7 @@ export function createRoomScene(stage, canvas, screen) {
     projectScreen(camera, screen, width, height, lightsOn ? 1 : 1.13);
   }
 
+  let playing = false;
   let analyser = null;
   let frame = 0;
   let lastDraw = 0;
@@ -371,7 +446,10 @@ export function createRoomScene(stage, canvas, screen) {
     const elapsed = time - lastDraw;
     if (canvas.hidden || elapsed < 1000 / 40) return;
     lastDraw = time;
-    effects.update(analyser, Math.min(elapsed / 1000, .1), reducedMotion.matches);
+    if (analyser) effects.update(analyser, Math.min(elapsed / 1000, .1), reducedMotion.matches);
+    const lap = reducedMotion.matches ? .32 : time / 7200;
+    tvGlow.material.uniforms.phase.value = lap % 1;
+    drawerGlow.material.uniforms.phase.value = (lap + .36) % 1;
     renderer.render(scene, camera);
   }
 
@@ -400,14 +478,16 @@ export function createRoomScene(stage, canvas, screen) {
   });
 
   return {
-    setPlayback(tap) {
-      if (analyser === tap) return;
+    setPlayback(active, tap) {
+      if (analyser && !tap) effects.reset();
       analyser = tap;
-      cancelAnimationFrame(frame);
-      if (analyser) {
+      if (playing === active) return;
+      playing = active;
+      tvGlow.visible = drawerGlow.visible = playing;
+      if (playing) {
         frame = requestAnimationFrame(animate);
       } else {
-        effects.reset();
+        cancelAnimationFrame(frame);
         if (!canvas.hidden && width && height) renderer.render(scene, camera);
       }
     },
@@ -415,7 +495,7 @@ export function createRoomScene(stage, canvas, screen) {
       if (lightsOn === lit) return;
       lightsOn = lit;
       setLighting(lit);
-      effects.setLights(lit);
+      tvGlow.scale.setScalar(lit ? 1 : 1.13);
       if (!canvas.hidden) draw();
     },
   };
