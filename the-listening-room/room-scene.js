@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three/three.module.min.js';
-import { createReceiver } from './receiver.js?v=20261212-receiver';
+import { createReceiver } from './receiver.js?v=20261212-track-display';
 import { createSpeakerEffects } from './speakers.js?v=20261212-edge-glow';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 
@@ -452,7 +452,7 @@ export function createRoomScene(stage, canvas, screen, audio) {
     lastDraw = time;
     const dt = Math.min(elapsed / 1000, .1);
     if (analyser) effects.update(analyser, dt, reducedMotion.matches);
-    receiver.update(title, playing, analyser, dt, reducedMotion.matches);
+    receiver.update(title, playing);
     const lap = reducedMotion.matches ? .32 : time / 7200;
     tvGlow.material.uniforms.phase.value = lap % 1;
     drawerGlow.material.uniforms.phase.value = (lap + .36) % 1;
@@ -496,7 +496,7 @@ export function createRoomScene(stage, canvas, screen, audio) {
         frame = requestAnimationFrame(animate);
       } else {
         cancelAnimationFrame(frame);
-        receiver.update(title, playing, analyser, 0, reducedMotion.matches);
+        receiver.update(title, playing);
         if (!canvas.hidden && width && height) renderer.render(scene, camera);
       }
     },
@@ -505,7 +505,7 @@ export function createRoomScene(stage, canvas, screen, audio) {
       lightsOn = lit;
       setLighting(lit);
       receiver.panel.visible = !lit;
-      receiver.update(title, playing, analyser, 0, reducedMotion.matches);
+      receiver.update(title, playing);
       tvGlow.scale.setScalar(lit ? 1 : 1.13);
       if (!canvas.hidden) draw();
     },
