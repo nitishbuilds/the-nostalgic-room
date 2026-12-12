@@ -25,15 +25,17 @@ function createWave(scene) {
   waves.visible = false;
 
   const colors = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  colors.addColorStop(0, '#217aff00');
-  colors.addColorStop(.12, '#268fff');
-  colors.addColorStop(.25, '#00edff');
-  colors.addColorStop(.39, '#24ff8a');
-  colors.addColorStop(.53, '#efff39');
-  colors.addColorStop(.67, '#ffad21');
-  colors.addColorStop(.81, '#ff4235');
-  colors.addColorStop(.92, '#ff368a');
-  colors.addColorStop(1, '#ff368a00');
+  // Shared stops give each color its own band without extra hues in between.
+  colors.addColorStop(0, '#ff282800');
+  colors.addColorStop(.10, '#ff2828');
+  colors.addColorStop(.25, '#ff2828');
+  colors.addColorStop(.25, '#b54aff');
+  colors.addColorStop(.50, '#b54aff');
+  colors.addColorStop(.50, '#26ff54');
+  colors.addColorStop(.75, '#26ff54');
+  colors.addColorStop(.75, '#327aff');
+  colors.addColorStop(.90, '#327aff');
+  colors.addColorStop(1, '#327aff00');
   ctx.lineCap = ctx.lineJoin = 'round';
   const points = new Float32Array(65);
   let previousTrace;
