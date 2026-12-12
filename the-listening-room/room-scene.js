@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three/three.module.min.js';
-import { createSpeakerEffects } from './speakers.js?v=20261212-beat';
+import { createSpeakerEffects } from './speakers.js?v=20261212-rainbow';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 
 const SCREEN = { x: 0, y: 3.21, z: -3.47, width: 7.8, height: 4.3875 };

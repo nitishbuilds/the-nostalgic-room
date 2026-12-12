@@ -25,13 +25,15 @@ function createWave(scene) {
   waves.visible = false;
 
   const colors = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  colors.addColorStop(0, '#514dff00');
-  colors.addColorStop(.15, '#67aaff');
-  colors.addColorStop(.34, '#d85aff');
-  colors.addColorStop(.5, '#fff5ff');
-  colors.addColorStop(.69, '#fa67ff');
-  colors.addColorStop(.85, '#906bff');
-  colors.addColorStop(1, '#586bff00');
+  colors.addColorStop(0, '#217aff00');
+  colors.addColorStop(.12, '#268fff');
+  colors.addColorStop(.25, '#00edff');
+  colors.addColorStop(.39, '#24ff8a');
+  colors.addColorStop(.53, '#efff39');
+  colors.addColorStop(.67, '#ffad21');
+  colors.addColorStop(.81, '#ff4235');
+  colors.addColorStop(.92, '#ff368a');
+  colors.addColorStop(1, '#ff368a00');
   ctx.lineCap = ctx.lineJoin = 'round';
   const points = new Float32Array(65);
   let previousTrace;
@@ -72,12 +74,11 @@ function createWave(scene) {
     }
     previousTrace = trace;
     ctx.save();
-    ctx.shadowColor = '#b214ff';
-    ctx.shadowBlur = 23;
-    ctx.globalAlpha = .5;
+    ctx.filter = 'blur(6px)';
+    ctx.globalAlpha = .75;
     ctx.lineWidth = 12;
     ctx.stroke(trace);
-    ctx.shadowBlur = 8;
+    ctx.filter = 'none';
     ctx.globalAlpha = 1;
     ctx.lineWidth = 5;
     ctx.stroke(trace);
