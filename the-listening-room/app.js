@@ -14,11 +14,40 @@ const home = tracks.reduce((best, track) =>
 );
 
 let scene = null;
+let audioContext;
+let analyser = null;
 let focused = null;
 let lightsOff = false;
 let wantsPlayback = false;
 let playingPair = false;
 let playRequest = 0;
+
+// Create one tap for the existing audio element, even across track changes.
+async function enableSpectrum() {
+  if (!window.AudioContext) return;
+  try {
+    audioContext ??= new AudioContext();
+    if (audioContext.state !== 'running') await audioContext.resume();
+    if (analyser || audioContext.state !== 'running') return;
+    const tap = audioContext.createAnalyser();
+    tap.fftSize = 2048;
+    tap.smoothingTimeConstant = .24;
+    const source = audioContext.createMediaElementSource(audio);
+    source.connect(audioContext.destination);
+    source.connect(tap);
+    analyser = tap;
+    syncSpeakers();
+  } catch {
+    // Native playback remains available when Web Audio is unavailable.
+  }
+}
+
+function syncSpeakers() {
+  const audible = room.hasAttribute('data-playing') && !audio.muted && audio.volume > 0;
+  scene?.setPlayback(audible ? analyser : null);
+}
+
+audio.addEventListener('volumechange', syncSpeakers);
 
 $('about-open').addEventListener('click', () => $('about-room').showModal());
 
@@ -95,6 +124,7 @@ function paintTransport() {
   $('play-icon').setAttribute('href', wantsPlayback ? '#i-pause' : '#i-play');
   screenVideo.paintTransport(wantsPlayback);
   room.toggleAttribute('data-playing', playingPair && !audio.paused && !screenVideo.video.paused);
+  syncSpeakers();
 }
 
 function pauseMedia() {
@@ -147,6 +177,7 @@ function mediaChanged(event) {
 }
 
 function startPlayback() {
+  enableSpectrum();
   if (audio.ended) {
     audio.currentTime = 0;
     if (screenVideo.video?.readyState >= HTMLMediaElement.HAVE_METADATA) {
@@ -206,6 +237,7 @@ function applyVolume() {
   $('mute').title = audio.muted ? 'Unmute' : 'Mute';
   $('mute-icon').setAttribute('href', audio.muted || audio.volume === 0 ? '#i-mute' : '#i-volume');
   $('mute').setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute');
+  syncSpeakers();
 }
 $('mute').addEventListener('click', () => {
   audio.muted = !audio.muted;
@@ -222,9 +254,10 @@ function setRoomStatus(message) {
 selectTrack(home);
 applyVolume();
 
-import('./room-scene.js?v=20261211-video')
+import('./room-scene.js?v=20261212-beat')
   .then(({ createRoomScene }) => {
     scene = createRoomScene(stage, $('room-canvas'), $('room-screen'));
     scene.setLights(!lightsOff);
+    syncSpeakers();
   })
   .catch(() => { /* Keep the native video and player usable without WebGL. */ });

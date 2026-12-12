@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three/three.module.min.js';
+import { createSpeakerEffects } from './speakers.js?v=20261212-beat';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 
 const SCREEN = { x: 0, y: 3.21, z: -3.47, width: 7.8, height: 4.3875 };
@@ -146,15 +147,16 @@ function buildRoom(scene) {
   const tonearm = box(scene, chrome, 2.82, .96, -2.848, .022, .025, .31, .008);
   tonearm.rotation.y = -.36;
 
+  const effects = createSpeakerEffects(scene);
   function speaker(x, z, angle) {
     const unit = group(x, 0, z, angle);
     box(unit, black, 0, .062, 0, .95, .12, .79, .035);
     box(unit, oakDark, 0, 1.27, 0, .86, 2.34, .68, .065);
     box(unit, metal, 0, 1.28, .347, .772, 2.23, .035, .035);
     for (const [y, radius] of [[.72, .287], [1.39, .287], [1.97, .145]]) {
-      for (const [offset, size, material] of [[0, radius, edge], [.026, radius * .90, black], [.041, radius * .67, graphite], [.068, radius * .32, black]]) {
-        cylinder(unit, material, 0, y, .385 + offset, size, size, .025).rotation.x = Math.PI / 2;
-      }
+      cylinder(unit, edge, 0, y, .385, radius, radius, .025).rotation.x = Math.PI / 2;
+      cylinder(unit, black, 0, y, .411, radius * .9, radius * .9, .025).rotation.x = Math.PI / 2;
+      effects.addDriver(unit, y, radius);
     }
   }
   speaker(-4.71, -2.38, .15);
@@ -179,8 +181,8 @@ function buildRoom(scene) {
     plane.castShadow = false;
   }
 
-  const chair = group(-5.35, 0, .23, -.32);
-  contact(-5.35, .23, 3.7, 3.5);
+  const chair = group(-6.37, 0, .23, -.32);
+  contact(-6.37, .23, 3.7, 3.5);
   for (const side of [-1, 1]) {
     for (const front of [-1, 1]) {
       const leg = cylinder(chair, oakDark, side * 1.02, .27, front * .89, .072, .052, .52, 10);
@@ -266,13 +268,14 @@ function buildRoom(scene) {
   const intensities = houseLights.map(light => light.intensity);
   const glowColor = glow.color.clone();
 
-  return function setLighting(lit) {
+  function setLighting(lit) {
     houseLights.forEach((light, index) => { light.intensity = lit ? intensities[index] : 0; });
     ambient.intensity = lit ? ambientLevel : .018;
     screenSpill.intensity = lit ? 0 : .77;
     lampShade.emissiveIntensity = lit ? .34 : 0;
     glow.color.copy(glowColor).multiplyScalar(lit ? 1 : 0);
-  };
+  }
+  return { setLighting, effects };
 }
 
 // Map the four screen corners to the native video element's CSS plane.
@@ -312,7 +315,7 @@ function projectScreen(camera, element, width, height, scale) {
 }
 
 export function createRoomScene(stage, canvas, screen) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -321,9 +324,20 @@ export function createRoomScene(stage, canvas, screen) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#292620');
+  const background = new THREE.Color('#292620');
   scene.fog = new THREE.Fog('#292620', 22, 43);
-  const setLighting = buildRoom(scene);
+  const { setLighting, effects } = buildRoom(scene);
+
+  // Keep the static room in a separate bitmap. Only redraw the speaker layer
+  // during playback, sharing the same camera, lights and shadow map.
+  const backdrop = document.createElement('canvas');
+  backdrop.className = 'room-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  const context = backdrop.getContext('2d');
+  canvas.before(backdrop);
+  scene.traverse(object => {
+    if (object.isLight) object.layers.enable(1);
+  });
 
   const camera = new THREE.PerspectiveCamera(34, 1, .08, 59);
   let lightsOn = true;
@@ -335,15 +349,37 @@ export function createRoomScene(stage, canvas, screen) {
 
   function draw() {
     if (!width || !height) return;
+    camera.layers.set(0);
+    scene.background = background;
+    renderer.render(scene, camera);
+    backdrop.width = canvas.width;
+    backdrop.height = canvas.height;
+    context.drawImage(canvas, 0, 0);
+    camera.layers.set(1);
+    scene.background = null;
     renderer.render(scene, camera);
     projectScreen(camera, screen, width, height, lightsOn ? 1 : 1.13);
+  }
+
+  let analyser = null;
+  let frame = 0;
+  let lastDraw = 0;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function animate(time) {
+    frame = requestAnimationFrame(animate);
+    const elapsed = time - lastDraw;
+    if (canvas.hidden || elapsed < 1000 / 40) return;
+    lastDraw = time;
+    effects.update(analyser, Math.min(elapsed / 1000, .1), reducedMotion.matches);
+    renderer.render(scene, camera);
   }
 
   const resize = new ResizeObserver(([entry]) => {
     ({ width, height } = entry.contentRect);
     if (!width || !height) return;
     camera.aspect = width / height;
-    const frameHeight = Math.max(7.0, 10.2 / camera.aspect);
+    const frameHeight = Math.max(7.0, 12.45 / camera.aspect);
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(frameHeight / (2 * DISTANCE)));
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
@@ -353,21 +389,33 @@ export function createRoomScene(stage, canvas, screen) {
 
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    canvas.hidden = true;
+    canvas.hidden = backdrop.hidden = true;
     delete screen.dataset.projected;
     screen.removeAttribute('style');
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    canvas.hidden = false;
+    canvas.hidden = backdrop.hidden = false;
     renderer.shadowMap.needsUpdate = true;
     draw();
   });
 
   return {
+    setPlayback(tap) {
+      if (analyser === tap) return;
+      analyser = tap;
+      cancelAnimationFrame(frame);
+      if (analyser) {
+        frame = requestAnimationFrame(animate);
+      } else {
+        effects.reset();
+        if (!canvas.hidden && width && height) renderer.render(scene, camera);
+      }
+    },
     setLights(lit) {
       if (lightsOn === lit) return;
       lightsOn = lit;
       setLighting(lit);
+      effects.setLights(lit);
       if (!canvas.hidden) draw();
     },
   };
