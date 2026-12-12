@@ -255,7 +255,7 @@ function setRoomStatus(message) {
 selectTrack(home);
 applyVolume();
 
-import('./room-scene.js?v=20261212-receiver')
+import('./room-scene.js?v=20261212-track-display')
   .then(({ createRoomScene }) => {
     scene = createRoomScene(stage, $('room-canvas'), $('room-screen'), audio);
     scene.setLights(!lightsOff);
