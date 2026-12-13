@@ -1,5 +1,4 @@
 import * as THREE from './vendor/three/three.module.min.js';
-import { createReceiver } from './receiver.js?v=20261212-track-display';
 import { createSpeakerEffects } from './speakers.js?v=20261212-edge-glow';
 import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 
@@ -203,19 +202,23 @@ function buildRoom(scene) {
   box(scene, glow, 3.84, .94, -3.466, .025, .013, .022);
 
   // The media cabinet and its turntable.
-  box(scene, black, 0, .13, -3.04, 6.9, .25, .85, .025);
-  box(scene, oakDark, 0, .44, -2.98, 7.83, .57, 1.18, .045);
-  box(scene, oakLight, 0, .749, -2.98, 7.92, .065, 1.23, .02);
+  const cabinet = group(0, 0, 0);
+  box(cabinet, black, 0, .13, -3.04, 6.9, .25, .85, .025);
+  box(cabinet, oakDark, 0, .44, -2.98, 7.83, .57, 1.18, .045);
+  box(cabinet, oakLight, 0, .749, -2.98, 7.92, .065, 1.23, .02);
   for (let i = -2; i <= 2; i++) {
-    box(scene, oak, i * 1.55, .445, -2.377, 1.5, .48, .046, .015);
-    box(scene, edge, i * 1.55, .563, -2.343, .15, .022, .035);
+    box(cabinet, oak, i * 1.55, .445, -2.377, 1.5, .48, .046, .015);
+    box(cabinet, edge, i * 1.55, .563, -2.343, .15, .022, .035);
   }
-  box(scene, metal, 2.47, .824, -2.78, 1.17, .12, .71, .033);
-  cylinder(scene, black, 2.35, .897, -2.8, .275, .275, .034);
-  cylinder(scene, paper, 2.35, .922, -2.8, .061, .061, .01);
-  cylinder(scene, chrome, 2.88, .927, -3.001, .04, .055, .054);
-  const tonearm = box(scene, chrome, 2.82, .96, -2.848, .022, .025, .31, .008);
+  box(cabinet, metal, 2.47, .824, -2.78, 1.17, .12, .71, .033);
+  cylinder(cabinet, black, 2.35, .897, -2.8, .275, .275, .034);
+  cylinder(cabinet, paper, 2.35, .922, -2.8, .061, .061, .01);
+  cylinder(cabinet, chrome, 2.88, .927, -3.001, .04, .055, .054);
+  const tonearm = box(cabinet, chrome, 2.82, .96, -2.848, .022, .025, .31, .008);
   tonearm.rotation.y = -.36;
+  const drawerGlow = borderGlow(7.79, .56, .029);
+  drawerGlow.position.set(0, .44, -2.35);
+  cabinet.add(drawerGlow);
 
   const effects = createSpeakerEffects();
   function speaker(x, z, angle) {
@@ -339,13 +342,14 @@ function buildRoom(scene) {
   const glowColor = glow.color.clone();
 
   function setLighting(lit) {
+    cabinet.visible = lit;
     houseLights.forEach((light, index) => { light.intensity = lit ? intensities[index] : 0; });
     ambient.intensity = lit ? ambientLevel : .018;
     screenSpill.intensity = lit ? 0 : .77;
     lampShade.emissiveIntensity = lit ? .34 : 0;
     glow.color.copy(glowColor).multiplyScalar(lit ? 1 : 0);
   }
-  return { setLighting, effects };
+  return { setLighting, effects, drawerGlow };
 }
 
 // Map the four screen corners to the native video element's CSS plane.
@@ -384,7 +388,7 @@ function projectScreen(camera, element, width, height, scale) {
   element.dataset.projected = '';
 }
 
-export function createRoomScene(stage, canvas, screen, audio) {
+export function createRoomScene(stage, canvas, screen) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = true;
@@ -396,14 +400,10 @@ export function createRoomScene(stage, canvas, screen, audio) {
   const scene = new THREE.Scene();
   const background = new THREE.Color('#292620');
   scene.fog = new THREE.Fog('#292620', 22, 43);
-  const { setLighting, effects } = buildRoom(scene);
+  const { setLighting, effects, drawerGlow } = buildRoom(scene);
   const tvGlow = borderGlow(SCREEN.width + .12, SCREEN.height + .12, .045);
   tvGlow.position.set(SCREEN.x, SCREEN.y, SCREEN.z);
-  const drawerGlow = borderGlow(7.79, .56, .029);
-  drawerGlow.position.set(0, .44, -2.35);
-  const receiver = createReceiver(audio);
-  receiver.panel.position.copy(drawerGlow.position);
-  scene.add(tvGlow, drawerGlow, receiver.panel);
+  scene.add(tvGlow);
 
   // Keep the static room in a separate bitmap. Only redraw the moving parts
   // during playback, sharing the same camera, lights and shadow map.
@@ -438,7 +438,6 @@ export function createRoomScene(stage, canvas, screen, audio) {
     projectScreen(camera, screen, width, height, lightsOn ? 1 : 1.13);
   }
 
-  let title = '';
   let playing = false;
   let analyser = null;
   let frame = 0;
@@ -452,7 +451,7 @@ export function createRoomScene(stage, canvas, screen, audio) {
     lastDraw = time;
     const dt = Math.min(elapsed / 1000, .1);
     if (analyser) effects.update(analyser, dt, reducedMotion.matches);
-    receiver.update(title, playing);
+
     const lap = reducedMotion.matches ? .32 : time / 7200;
     tvGlow.material.uniforms.phase.value = lap % 1;
     drawerGlow.material.uniforms.phase.value = (lap + .36) % 1;
@@ -484,19 +483,16 @@ export function createRoomScene(stage, canvas, screen, audio) {
   });
 
   return {
-    setPlayback(active, tap, trackTitle) {
-      const changed = title !== trackTitle;
-      title = trackTitle;
+    setPlayback(active, tap) {
       if (analyser && !tap) effects.reset();
       analyser = tap;
-      if (playing === active && (playing || !changed || lightsOn)) return;
+      if (playing === active) return;
       playing = active;
       tvGlow.visible = drawerGlow.visible = playing;
       if (playing) {
         frame = requestAnimationFrame(animate);
       } else {
         cancelAnimationFrame(frame);
-        receiver.update(title, playing);
         if (!canvas.hidden && width && height) renderer.render(scene, camera);
       }
     },
@@ -504,8 +500,6 @@ export function createRoomScene(stage, canvas, screen, audio) {
       if (lightsOn === lit) return;
       lightsOn = lit;
       setLighting(lit);
-      receiver.panel.visible = !lit;
-      receiver.update(title, playing);
       tvGlow.scale.setScalar(lit ? 1 : 1.13);
       if (!canvas.hidden) draw();
     },

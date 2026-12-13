@@ -45,7 +45,7 @@ async function enableSpeakerAudio() {
 function syncRoomEffects() {
   const playing = room.hasAttribute('data-playing');
   const audible = playing && !audio.muted && audio.volume > 0;
-  scene?.setPlayback(playing, audible ? analyser : null, focused.title);
+  scene?.setPlayback(playing, audible ? analyser : null);
 }
 
 audio.addEventListener('volumechange', syncRoomEffects);
@@ -255,9 +255,9 @@ function setRoomStatus(message) {
 selectTrack(home);
 applyVolume();
 
-import('./room-scene.js?v=20261212-track-display')
+import('./room-scene.js?v=20261213-cabinet')
   .then(({ createRoomScene }) => {
-    scene = createRoomScene(stage, $('room-canvas'), $('room-screen'), audio);
+    scene = createRoomScene(stage, $('room-canvas'), $('room-screen'));
     scene.setLights(!lightsOff);
     syncRoomEffects();
   })
