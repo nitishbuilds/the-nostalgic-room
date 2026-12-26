@@ -8,7 +8,7 @@ A static listening room on GitHub Pages. Pick a song to play it alongside its ow
 2. Run `python3 -m http.server 3000`. On Windows, use `py -m http.server 3000`.
 3. Open [the Listening Room](http://localhost:3000/the-listening-room/) and choose a song or press Play.
 
-Serve the files over HTTP so the browser can load the media and 3D modules.
+Serve the files over HTTP so the browser can load the media and 3D modules..........
 
 ## Play a song
 
